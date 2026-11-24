@@ -3,8 +3,9 @@
  * contrast tests read the same values, so a color can't change without the
  * contrast check seeing it.
  *
- * Look: an old notebook. Paper and ink, thin ruled lines, one red margin line.
- * Dark mode ("carbon paper") follows the device setting, with nothing to choose.
+ * Look: a school notebook. White paper, soft blue rules, navy ink, a pink
+ * margin line. Dark mode is a black notebook (cream ink, gold margin) and
+ * follows the device setting, with nothing to choose.
  */
 export type Mode = 'paper' | 'carbon'
 export const MODES: readonly Mode[] = ['paper', 'carbon']
@@ -14,23 +15,28 @@ export type ThemeTokens = {
   text: string
   muted: string
   rule: string
+  /** The decorative margin line. */
   margin: string
+  /** Error marks: same family as the margin, dark enough to read. */
+  alert: string
 }
 
 export const themes: Record<Mode, ThemeTokens> = {
   paper: {
-    bg: '#F4F0E6',
-    text: '#222120',
-    muted: '#5E5A52',
-    rule: '#CFC7B6',
-    margin: '#B23A2E',
+    bg: '#FFFFFF',
+    text: '#1F2A44',
+    muted: '#5B6B8C',
+    rule: '#C9D6EA',
+    margin: '#E0707A',
+    alert: '#B83246',
   },
   carbon: {
-    bg: '#1C1B19',
-    text: '#E8E2D4',
-    muted: '#A8A194',
-    rule: '#3A3732',
-    margin: '#D9675A',
+    bg: '#1B1A18',
+    text: '#EDE6D6',
+    muted: '#A39C8C',
+    rule: '#3A3833',
+    margin: '#C9A227',
+    alert: '#E0A93B',
   },
 }
 
@@ -39,7 +45,7 @@ export function textPairs(t: ThemeTokens): Array<[label: string, fg: string, bg:
   return [
     ['text on paper', t.text, t.bg],
     ['muted text on paper', t.muted, t.bg],
-    ['red marks on paper', t.margin, t.bg],
+    ['error marks on paper', t.alert, t.bg],
   ]
 }
 

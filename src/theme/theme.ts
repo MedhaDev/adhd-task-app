@@ -6,6 +6,7 @@ const TOKEN_TO_CSS: Record<keyof ThemeTokens, string> = {
   muted: '--muted',
   rule: '--rule',
   margin: '--margin',
+  alert: '--alert',
 }
 
 const darkQuery = () => window.matchMedia?.('(prefers-color-scheme: dark)')
