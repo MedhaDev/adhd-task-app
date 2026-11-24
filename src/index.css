@@ -612,3 +612,99 @@ button {
   margin-top: auto;
   padding-top: var(--space-4);
 }
+
+/* ---------- Batch 1: editing, areas, start choices ---------- */
+.title-button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  cursor: text;
+  overflow-wrap: anywhere;
+}
+
+.title-field {
+  flex: 1;
+  min-height: 40px;
+  padding: 4px 0;
+}
+
+.row-actions {
+  gap: 2px 16px;
+}
+
+/* Big, thumb-sized area buttons. */
+.area-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 6px 0;
+}
+
+.area-choice {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--text);
+  border-radius: 0;
+  min-height: 52px;
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.area-choice[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.area-choice-none {
+  grid-column: 1 / -1;
+  min-height: 44px;
+  border-style: dashed;
+}
+
+.sort-link {
+  color: var(--text);
+}
+
+.sort {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-top: 1px solid var(--rule);
+  padding-top: var(--space-3);
+}
+
+.sort-title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sort-done {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.start-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.start-label {
+  flex-basis: 100%;
+}
+
+.start-choice {
+  padding: 8px 10px;
+  min-height: 44px;
+  letter-spacing: 0.08em;
+}

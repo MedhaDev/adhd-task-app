@@ -14,6 +14,7 @@ import {
 /** What's on screen while a timer runs. Kept on the device so a reload resumes it. */
 export type ActiveTimer = { session: TimerSession; taskTitle: string; stepBody: string | null }
 export type Phase = 'idle' | 'running' | 'ended'
+export type StartTarget = { taskId: string; taskTitle: string; stepId: string | null; stepBody: string | null }
 
 const KEY = 'today.timer'
 
@@ -148,11 +149,13 @@ export function useTimer() {
     minutesToday: minutesShownUp(todaySessions, now),
     saveWarning,
     note,
-    /** Start the 5-minute starter on a task's current step. */
-    start: (target: { taskId: string; taskTitle: string; stepId: string | null; stepBody: string | null }) =>
-      begin(target, 'starter', 5),
+    /**
+     * Start a timer on a task's current step. 5 minutes is the gentle starter;
+     * longer choices go straight into a focus round.
+     */
+    start: (target: StartTarget, minutes: Minutes = 5) => begin(target, minutes === 5 ? 'starter' : 'focus', minutes),
     /** After a starter or a break: keep going with a focus round. */
-    keepGoing: (minutes: 15 | 25) => continueWith('focus', minutes),
+    keepGoing: (minutes: 15 | 25 | 45) => continueWith('focus', minutes),
     /** After a focus round: a 5-minute break. */
     takeBreak: () => continueWith('break', 5),
     /** Stop at any time. Stopping a starter still counts as a win. */

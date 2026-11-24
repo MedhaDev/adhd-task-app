@@ -11,6 +11,7 @@ type Timer = ReturnType<typeof useTimer>
 type Lot = ReturnType<typeof useParkingLot>
 
 const KIND_LABEL = { starter: 'Just 5 minutes', focus: 'Focus round', break: 'Break' } as const
+const KEEP_GOING = [15, 25, 45] as const
 
 /** The countdown, or the gentle choice when time is up. */
 export function TimerView({ timer, lot, onFinishTask }: { timer: Timer; lot: Lot; onFinishTask: () => void }) {
@@ -67,12 +68,11 @@ export function TimerView({ timer, lot, onFinishTask }: { timer: Timer; lot: Lot
             <>
               <p className="timer-message">5 minutes done. You started. Keep going?</p>
               <div className="actions">
-                <button type="button" className="button" onClick={() => timer.keepGoing(15)}>
-                  Keep going 15 min
-                </button>
-                <button type="button" className="button" onClick={() => timer.keepGoing(25)}>
-                  Keep going 25 min
-                </button>
+                {KEEP_GOING.map((m) => (
+                  <button key={m} type="button" className="button" onClick={() => timer.keepGoing(m)}>
+                    Keep going {m} min
+                  </button>
+                ))}
                 <button type="button" className="link-button" onClick={timer.stop}>
                   Stop here
                 </button>
@@ -94,14 +94,13 @@ export function TimerView({ timer, lot, onFinishTask }: { timer: Timer; lot: Lot
             <>
               <p className="timer-message">Break's over. Another round?</p>
               <div className="actions">
-                <button type="button" className="button" onClick={() => timer.keepGoing(15)}>
-                  Another 15 min
-                </button>
-                <button type="button" className="button" onClick={() => timer.keepGoing(25)}>
-                  Another 25 min
-                </button>
+                {KEEP_GOING.map((m) => (
+                  <button key={m} type="button" className="button" onClick={() => timer.keepGoing(m)}>
+                    Another {m} min
+                  </button>
+                ))}
                 <button type="button" className="link-button" onClick={timer.stop}>
-                  Back to Today
+                  I'm done for now
                 </button>
               </div>
             </>

@@ -4,7 +4,10 @@ import { moveErrorMessage, moveToToday } from '../data/today'
 
 type Props = { taskId: string; title: string; onMoved: () => void; onCancel: () => void }
 
-/** Moving into Today asks one question: what's the very first 2-minute step? */
+/**
+ * Moving into Today offers one question: the very first 2-minute step.
+ * It helps with starting, but it's optional: not every task needs one.
+ */
 export function MoveToToday({ taskId, title, onMoved, onCancel }: Props) {
   const [step, setStep] = useState('')
   const [busy, setBusy] = useState(false)
@@ -12,10 +15,6 @@ export function MoveToToday({ taskId, title, onMoved, onCancel }: Props) {
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!step.trim()) {
-      setError("Write the first tiny step, even if it's small.")
-      return
-    }
     setBusy(true)
     setError(null)
     try {
@@ -30,7 +29,7 @@ export function MoveToToday({ taskId, title, onMoved, onCancel }: Props) {
   return (
     <form className="move-form" onSubmit={submit} noValidate>
       <label className="field-label">
-        <span className="label">What's the very first 2-minute step?</span>
+        <span className="label">First tiny step · optional</span>
         <input
           className="field"
           type="text"
@@ -38,7 +37,7 @@ export function MoveToToday({ taskId, title, onMoved, onCancel }: Props) {
           autoComplete="off"
           maxLength={500}
           placeholder="Open the job posting"
-          aria-label={`First step for "${title}"`}
+          aria-label={`First step for "${title}" (optional)`}
           value={step}
           onChange={(e) => {
             setStep(e.target.value)

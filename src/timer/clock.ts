@@ -3,7 +3,10 @@
  * by counting ticks, so it stays right if the tab sleeps or the phone locks.
  */
 export type SessionKind = 'starter' | 'focus' | 'break'
-export type Minutes = 5 | 15 | 25
+export type Minutes = 5 | 15 | 25 | 45
+
+/** The lengths offered when starting a timer. 5 is first, for the hard-to-start days. */
+export const START_OPTIONS: readonly Minutes[] = [5, 15, 25, 45]
 
 export type TimerSession = {
   id: string

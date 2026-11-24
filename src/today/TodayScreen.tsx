@@ -1,43 +1,29 @@
 import { Alert } from '../components/Alert'
+import { EditableTitle } from '../components/EditableTitle'
 import { AREA_LABELS } from '../data/areas'
 import type { TodayTask } from '../data/today'
 import { useToday } from '../data/useToday'
 import { routeHref } from '../lib/useRoute'
-import { useParkingLot } from '../data/useParkingLot'
 import { ParkedReview } from '../timer/ParkingLot'
-import { TimerView } from '../timer/TimerView'
-import { useTimer } from '../timer/useTimer'
+import { StartButtons } from '../timer/StartButtons'
+import { useTimerContext } from '../timer/timerState'
+import type { Minutes } from '../timer/clock'
 import { ProgressLine, StepList } from './Steps'
 
-function firstStep(task: TodayTask): string | null {
-  return task.steps.find((s) => s.position === 0)?.body ?? null
-}
-
 /** The first step not yet ticked, so each task shows where to pick it up. */
-function nextStep(task: TodayTask): string {
-  return (task.steps.find((s) => s.done_at === null) ?? task.steps[task.steps.length - 1]).body
+function nextStep(task: TodayTask): string | null {
+  return task.steps.find((s) => s.done_at === null)?.body ?? null
 }
 
 export function TodayScreen() {
   const today = useToday()
-  const timer = useTimer()
-  const lot = useParkingLot()
+  const { timer, lot } = useTimerContext()
   const [top, ...rest] = today.active
   const regularCount = today.active.filter((t) => t.area !== 'fun').length
 
-  function startTimer(task: TodayTask) {
+  function startTimer(task: TodayTask, minutes: Minutes) {
     const step = task.steps.find((s) => s.done_at === null) ?? null
-    timer.start({ taskId: task.id, taskTitle: task.title, stepId: step?.id ?? null, stepBody: step?.body ?? null })
-  }
-
-  function finishFromTimer() {
-    const taskId = timer.finishTask()
-    const task = today.active.find((t) => t.id === taskId)
-    if (task) void today.finish(task)
-  }
-
-  if (timer.phase !== 'idle') {
-    return <TimerView timer={timer} lot={lot} onFinishTask={finishFromTimer} />
+    timer.start({ taskId: task.id, taskTitle: task.title, stepId: step?.id ?? null, stepBody: step?.body ?? null }, minutes)
   }
 
   if (today.loading) {
@@ -90,16 +76,19 @@ export function TodayScreen() {
         <>
           <article className="today-top" aria-label={`Start here: ${top.title}`}>
             <span className="label">Start here{top.area ? ` · ${AREA_LABELS[top.area]}` : ''}</span>
-            <h2 className="today-top-title">→ {top.title}</h2>
+            <EditableTitle
+              as="h2"
+              className="today-top-title"
+              value={top.title}
+              onSave={(title) => today.rename(top, title)}
+            />
             <StepList
               steps={top.steps}
               onToggle={(step) => void today.toggleStep(top, step)}
               onAdd={(body) => today.addStepTo(top, body)}
             />
+            <StartButtons taskTitle={top.title} onStart={(m) => startTimer(top, m)} />
             <div className="actions">
-              <button type="button" className="button" onClick={() => startTimer(top)}>
-                Start 5 min
-              </button>
               <button type="button" className="link-button" onClick={() => void today.finish(top)}>
                 Done
               </button>
@@ -114,10 +103,10 @@ export function TodayScreen() {
               {rest.map((task) => (
                 <li key={task.id} className="task-row">
                   <div className="task-line">
-                    <p className="task-title">{task.title}</p>
+                    <EditableTitle value={task.title} onSave={(title) => today.rename(task, title)} />
                     {task.area ? <span className="label">{AREA_LABELS[task.area]}</span> : null}
                   </div>
-                  {firstStep(task) ? <p className="muted step-hint">next: {nextStep(task)}</p> : null}
+                  {nextStep(task) ? <p className="muted step-hint">next: {nextStep(task)}</p> : null}
                   <ProgressLine steps={task.steps} />
                   <div className="actions">
                     <button type="button" className="link-button label" onClick={() => void today.putFirst(task)}>

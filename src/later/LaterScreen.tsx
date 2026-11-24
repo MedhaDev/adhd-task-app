@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Alert } from '../components/Alert'
+import { EditableTitle } from '../components/EditableTitle'
 import { AREA_LABELS, AREAS, type Area } from '../data/areas'
 import { useLaterTasks, type LaterItem } from '../data/useLaterTasks'
-import { AreaChips } from './AreaChips'
+import { StartButtons } from '../timer/StartButtons'
+import { useTimerContext } from '../timer/timerState'
+import type { Minutes } from '../timer/clock'
+import { AreaPicker } from './AreaPicker'
 import { MoveToToday } from './MoveToToday'
+import { SortTasks } from './SortTasks'
 
 type Filter = Area | 'all'
 const FILTER_KEY = 'today.laterFilter'
@@ -30,16 +35,18 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
 }
 
+type Open = { id: string; panel: 'area' | 'today' | 'start' } | null
+
 export function LaterScreen() {
   const later = useLaterTasks()
+  const { timer } = useTimerContext()
   const [draft, setDraft] = useState('')
-  const [draftArea, setDraftArea] = useState<Area | null>(null)
   const [filter, setFilter] = useState<Filter>(readFilter)
-  const [editingAreaFor, setEditingAreaFor] = useState<string | null>(null)
-  const [movingId, setMovingId] = useState<string | null>(null)
+  const [open, setOpen] = useState<Open>(null)
+  const [sorting, setSorting] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  // Press N anywhere on this screen to start typing a new task.
+  // On a laptop, N jumps to the add box (not advertised on screen).
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key.toLowerCase() !== 'n' || event.metaKey || event.ctrlKey || event.altKey) return
@@ -51,10 +58,13 @@ export function LaterScreen() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  // New tasks go into the area you're looking at; "All" means no area yet.
+  const newTaskArea: Area | null = filter === 'all' ? null : filter
+
   function submit(event: FormEvent) {
     event.preventDefault()
     if (!draft.trim()) return
-    later.add(draft, draftArea)
+    later.add(draft, newTaskArea)
     setDraft('')
     inputRef.current?.focus()
   }
@@ -64,7 +74,27 @@ export function LaterScreen() {
     storeFilter(next)
   }
 
+  function toggle(id: string, panel: NonNullable<Open>['panel']) {
+    setOpen((current) => (current?.id === id && current.panel === panel ? null : { id, panel }))
+  }
+
+  function startTimer(item: LaterItem, minutes: Minutes) {
+    setOpen(null)
+    timer.start({ taskId: item.id, taskTitle: item.title, stepId: null, stepBody: null }, minutes)
+  }
+
   const visible = later.items.filter((item) => filter === 'all' || item.area === filter)
+  const hasUnsorted = later.items.some((item) => item.area === null && item.save === 'saved')
+
+  if (sorting) {
+    return (
+      <SortTasks
+        items={later.items.filter((i) => i.save === 'saved')}
+        onSort={(id, area) => void later.setArea(id, area)}
+        onClose={() => setSorting(false)}
+      />
+    )
+  }
 
   return (
     <section className="later" aria-labelledby="later-title">
@@ -72,35 +102,8 @@ export function LaterScreen() {
         Later
       </h2>
 
-      <form className="dump" onSubmit={submit}>
-        <label className="field-label">
-          <span className="label">Brain dump</span>
-          <input
-            ref={inputRef}
-            className="field dump-field"
-            type="text"
-            name="title"
-            autoComplete="off"
-            maxLength={500}
-            placeholder="Reply to the recruiter"
-            aria-label="New task"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-          />
-        </label>
-        <AreaChips value={draftArea} onChange={setDraftArea} label="Area for new tasks (optional)" />
-        <button className="button" type="submit">
-          Add to Later
-        </button>
-      </form>
-
-      <div className="chips filters" role="group" aria-label="Show">
-        <button
-          type="button"
-          className="chip label"
-          aria-pressed={filter === 'all'}
-          onClick={() => chooseFilter('all')}
-        >
+      <div className="chips filters" role="group" aria-label="Area">
+        <button type="button" className="chip label" aria-pressed={filter === 'all'} onClick={() => chooseFilter('all')}>
           All
         </button>
         {AREAS.map((area) => (
@@ -108,7 +111,6 @@ export function LaterScreen() {
             key={area}
             type="button"
             className="chip label"
-            data-area={area}
             aria-pressed={filter === area}
             onClick={() => chooseFilter(area)}
           >
@@ -116,6 +118,34 @@ export function LaterScreen() {
           </button>
         ))}
       </div>
+
+      <form className="dump" onSubmit={submit}>
+        <label className="field-label">
+          <span className="label">Brain dump{newTaskArea ? ` · into ${AREA_LABELS[newTaskArea]}` : ''}</span>
+          <input
+            ref={inputRef}
+            className="field dump-field"
+            type="text"
+            name="title"
+            autoComplete="off"
+            enterKeyHint="done"
+            maxLength={500}
+            placeholder="Reply to the recruiter"
+            aria-label="New task"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+        </label>
+        <button className="button" type="submit">
+          Add
+        </button>
+      </form>
+
+      {filter === 'all' && hasUnsorted ? (
+        <button type="button" className="link-button sort-link" onClick={() => setSorting(true)}>
+          Sort the new ones →
+        </button>
+      ) : null}
 
       {later.loadError ? (
         <Alert
@@ -166,18 +196,19 @@ export function LaterScreen() {
             <TaskRow
               key={item.id}
               item={item}
-              editingArea={editingAreaFor === item.id}
-              onEditArea={() => setEditingAreaFor(editingAreaFor === item.id ? null : item.id)}
+              open={open?.id === item.id ? open.panel : null}
+              onToggle={(panel) => toggle(item.id, panel)}
               onSetArea={(area) => {
                 void later.setArea(item.id, area)
-                setEditingAreaFor(null)
+                setOpen(null)
               }}
+              onRename={(title) => later.rename(item.id, title)}
               onRetry={() => later.retry(item.id)}
+              onDone={() => void later.markDone(item.id)}
               onDelete={() => later.remove(item.id)}
-              moving={movingId === item.id}
-              onStartMove={() => setMovingId(movingId === item.id ? null : item.id)}
+              onStart={(m) => startTimer(item, m)}
               onMoved={() => {
-                setMovingId(null)
+                setOpen(null)
                 later.dropMoved(item.id)
               }}
             />
@@ -190,50 +221,64 @@ export function LaterScreen() {
 
 type RowProps = {
   item: LaterItem
-  editingArea: boolean
-  onEditArea: () => void
+  open: 'area' | 'today' | 'start' | null
+  onToggle: (panel: 'area' | 'today' | 'start') => void
   onSetArea: (area: Area | null) => void
+  onRename: (title: string) => Promise<boolean>
   onRetry: () => void
+  onDone: () => void
   onDelete: () => void
-  moving: boolean
-  onStartMove: () => void
+  onStart: (minutes: Minutes) => void
   onMoved: () => void
 }
 
 function TaskRow(props: RowProps) {
-  const { item, editingArea, onEditArea, onSetArea, onRetry, onDelete, moving, onStartMove, onMoved } = props
+  const { item, open, onToggle, onSetArea, onRename, onRetry, onDone, onDelete, onStart, onMoved } = props
+  const saved = item.save === 'saved'
   return (
     <li className="task-row">
       <div className="task-line">
-        <p className="task-title">{item.title}</p>
-        {item.save === 'saved' ? (
-          <button
-            type="button"
-            className="area-tag label"
-            aria-expanded={moving}
-            aria-label={`Move "${item.title}" to Today`}
-            onClick={onStartMove}
-          >
-            Today →
-          </button>
-        ) : null}
+        <EditableTitle value={item.title} onSave={onRename} />
         <button
           type="button"
           className="area-tag label"
-          aria-expanded={editingArea}
+          aria-expanded={open === 'area'}
           aria-label={`Area: ${item.area ? AREA_LABELS[item.area] : 'none'}. Change area`}
-          onClick={onEditArea}
+          onClick={() => onToggle('area')}
         >
           {item.area ? AREA_LABELS[item.area] : 'no area'}
         </button>
-        <button type="button" className="icon-button" aria-label={`Delete "${item.title}"`} onClick={onDelete}>
-          ×
-        </button>
       </div>
-      {editingArea ? <AreaChips value={item.area} onChange={onSetArea} label="Choose an area" /> : null}
-      {moving ? (
-        <MoveToToday taskId={item.id} title={item.title} onMoved={onMoved} onCancel={onStartMove} />
+
+      {saved ? (
+        <div className="actions row-actions">
+          <button type="button" className="link-button label" aria-expanded={open === 'start'} onClick={() => onToggle('start')}>
+            Start
+          </button>
+          <button
+            type="button"
+            className="link-button label"
+            aria-expanded={open === 'today'}
+            aria-label={`Move "${item.title}" to Today`}
+            onClick={() => onToggle('today')}
+          >
+            Today →
+          </button>
+          <button type="button" className="link-button label" aria-label={`Mark "${item.title}" done`} onClick={onDone}>
+            Done ✓
+          </button>
+          <button type="button" className="link-button label" aria-label={`Delete "${item.title}"`} onClick={onDelete}>
+            Delete
+          </button>
+        </div>
       ) : null}
+
+      {open === 'area' ? <AreaPicker value={item.area} onPick={onSetArea} label="Choose an area" allowNone /> : null}
+      {open === 'start' ? <StartButtons taskTitle={item.title} onStart={onStart} showLabel={false} /> : null}
+      {open === 'today' ? (
+        <MoveToToday taskId={item.id} title={item.title} onMoved={onMoved} onCancel={() => onToggle('today')} />
+      ) : null}
+
       {item.save === 'saving' ? (
         <span className="label" aria-live="polite">
           Saving…
