@@ -25,23 +25,31 @@ beforeEach(() => {
   window.localStorage.clear()
 })
 
+function noiseWord() {
+  return screen.getByRole('button', { name: /background noise/i })
+}
+
 describe('background noise', () => {
-  it('is off until you pick a sound', () => {
+  it('is off until you tap it', () => {
     render(<Harness playing />)
-    expect(screen.getByRole('button', { name: 'Off' })).toHaveAttribute('aria-pressed', 'true')
+    expect(noiseWord()).toHaveTextContent('noise: off')
     expect(player.start).not.toHaveBeenCalled()
   })
 
-  it('plays brown noise while the timer runs', () => {
+  it('one tap plays brown noise, the next white, the next off', () => {
     render(<Harness playing />)
-    fireEvent.click(screen.getByRole('button', { name: 'Brown' }))
+    fireEvent.click(noiseWord())
+    expect(noiseWord()).toHaveTextContent('noise: brown')
     expect(player.start).toHaveBeenLastCalledWith('brown', 0.4)
-    expect(screen.getByRole('slider', { name: /volume/i })).toBeInTheDocument()
+    fireEvent.click(noiseWord())
+    expect(player.start).toHaveBeenLastCalledWith('white', 0.4)
+    fireEvent.click(noiseWord())
+    expect(noiseWord()).toHaveTextContent('noise: off')
   })
 
   it('goes quiet when time is up', () => {
     const view = render(<Harness playing />)
-    fireEvent.click(screen.getByRole('button', { name: 'White' }))
+    fireEvent.click(noiseWord())
     player.stop.mockClear()
     view.rerender(<Harness playing={false} />)
     expect(player.stop).toHaveBeenCalled()
@@ -49,17 +57,10 @@ describe('background noise', () => {
 
   it('remembers the choice for the next timer on this device', () => {
     const first = render(<Harness playing />)
-    fireEvent.click(screen.getByRole('button', { name: 'Brown' }))
+    fireEvent.click(noiseWord())
     first.unmount()
     player.start.mockClear()
     render(<Harness playing />)
     expect(player.start).toHaveBeenCalledWith('brown', 0.4)
-  })
-
-  it('changes the volume', () => {
-    render(<Harness playing />)
-    fireEvent.click(screen.getByRole('button', { name: 'Brown' }))
-    fireEvent.change(screen.getByRole('slider', { name: /volume/i }), { target: { value: '0.7' } })
-    expect(player.start).toHaveBeenLastCalledWith('brown', 0.7)
   })
 })

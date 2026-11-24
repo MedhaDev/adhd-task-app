@@ -214,12 +214,12 @@ button {
   display: flex;
   gap: 10px;
   align-items: baseline;
-  border-left: 2px solid var(--margin);
+  border-left: 2px solid var(--alert);
   padding: 4px 0 4px 10px;
 }
 
 .alert-mark {
-  color: var(--margin);
+  color: var(--alert);
   font-weight: 700;
 }
 
@@ -613,98 +613,251 @@ button {
   padding-top: var(--space-4);
 }
 
-/* ---------- Batch 1: editing, areas, start choices ---------- */
-.title-button {
+/* ---------- Minimal layout: names only, tap for actions ---------- */
+.word-button {
   font: inherit;
-  color: inherit;
+  color: var(--muted);
   background: none;
   border: none;
-  padding: 0;
-  margin: 0;
-  text-align: left;
-  cursor: text;
-  overflow-wrap: anywhere;
-}
-
-.title-field {
-  flex: 1;
-  min-height: 40px;
-  padding: 4px 0;
-}
-
-.row-actions {
-  gap: 2px 16px;
-}
-
-/* Big, thumb-sized area buttons. */
-.area-picker {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
   padding: 6px 0;
-}
-
-.area-choice {
-  background: transparent;
-  color: var(--text);
-  border: 1px solid var(--text);
-  border-radius: 0;
-  min-height: 52px;
-  font-size: 0.85rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  min-height: 36px;
   cursor: pointer;
 }
 
-.area-choice[aria-pressed='true'] {
-  background: var(--text);
-  color: var(--bg);
+.word-button[aria-pressed='true'] {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
-.area-choice-none {
-  grid-column: 1 / -1;
-  min-height: 44px;
-  border-style: dashed;
-}
-
-.sort-link {
+.word-button:hover {
   color: var(--text);
 }
 
-.sort {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  border-top: 1px solid var(--rule);
-  padding-top: var(--space-3);
-}
-
-.sort-title {
-  margin: 0;
-  font-size: 1.3rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.sort-done {
-  margin: 0;
-  font-size: 1.1rem;
-}
-
-.start-buttons {
+.area-words {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+  gap: 0 16px;
+  font-size: 0.95rem;
+}
+
+.quiet-field {
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  padding: 6px 0;
+  min-height: 40px;
+  width: 100%;
+}
+
+.quiet-field::placeholder,
+.dump-field::placeholder {
+  color: var(--muted);
+}
+
+.task-row {
   padding: 4px 0;
 }
 
-.start-label {
-  flex-basis: 100%;
+.task-name {
+  font: inherit;
+  color: var(--text);
+  background: none;
+  border: none;
+  padding: 8px 0;
+  min-height: 40px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
 }
 
-.start-choice {
-  padding: 8px 10px;
-  min-height: 44px;
-  letter-spacing: 0.08em;
+.task-name-strong {
+  font-weight: 600;
+  font-size: 1.15rem;
+}
+
+.task-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 0 0 8px;
+}
+
+.symbol-button {
+  font-size: 1.15rem;
+  line-height: 1;
+  color: var(--text);
+  background: none;
+  border: none;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  cursor: pointer;
+}
+
+.task-trailing {
+  margin-left: auto;
+}
+
+.area-word {
+  font-size: 0.85rem;
+}
+
+.rename-field {
+  margin: 4px 0;
+}
+
+.today-top {
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  padding: 6px 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.today-top-title {
+  margin: 0;
+  font-size: inherit;
+}
+
+.set-timer-button {
+  align-self: flex-start;
+  color: var(--text);
+}
+
+.set-timer {
+  border: 1px solid var(--text);
+  padding: 10px 12px;
+  margin: 6px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-self: stretch;
+}
+
+.set-timer-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  font-size: 1.05rem;
+}
+
+.other-minutes {
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  width: 4.5em;
+  padding: 4px 0;
+}
+
+.other-minutes::placeholder {
+  color: var(--muted);
+}
+
+.field-error {
+  margin: 0;
+  color: var(--alert);
+  font-size: 0.9rem;
+}
+
+.start-word {
+  align-self: flex-start;
+  color: var(--text);
+}
+
+.inline-form {
+  padding-bottom: 8px;
+}
+
+.inline-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.saving {
+  font-size: 0.85rem;
+}
+
+.parked-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.parked-row .task-title {
+  flex: 1;
+}
+
+.park-field {
+  text-align: center;
+}
+
+.park-confirm {
+  text-align: center;
+  min-height: 1.5em;
+  font-size: 0.85rem;
+}
+
+/* Timer: numbers in the middle, everything else quiet. */
+.timer {
+  min-height: 60vh;
+  border-top: none;
+  padding-top: 0;
+}
+
+.timer-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.noise-word {
+  font-size: 0.85rem;
+}
+
+.timer-middle {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  padding: var(--space-4) 0;
+}
+
+.timer-task {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 1rem;
+}
+
+.timer-actions {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+}
+
+.timer-message {
+  text-align: center;
+  font-size: 1.1rem;
+}
+
+/* No doubled line between the top task and the rest. */
+.today-top + .task-list {
+  border-top: none;
+}
+
+/* While a timer runs, the page header steps aside: just the timer. */
+.page:has(.timer) .topbar,
+.page:has(.timer) .wordmark {
+  display: none;
 }

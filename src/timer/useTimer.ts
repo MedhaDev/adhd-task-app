@@ -155,7 +155,7 @@ export function useTimer() {
      */
     start: (target: StartTarget, minutes: Minutes = 5) => begin(target, minutes === 5 ? 'starter' : 'focus', minutes),
     /** After a starter or a break: keep going with a focus round. */
-    keepGoing: (minutes: 15 | 25 | 45) => continueWith('focus', minutes),
+    keepGoing: (minutes: Minutes) => continueWith('focus', minutes),
     /** After a focus round: a 5-minute break. */
     takeBreak: () => continueWith('break', 5),
     /** Stop at any time. Stopping a starter still counts as a win. */

@@ -62,12 +62,25 @@ beforeEach(() => {
   tasksApi.updateTaskTitle.mockReset().mockResolvedValue(undefined)
 })
 
+function openTask(name: RegExp) {
+  fireEvent.click(screen.getByRole('button', { name }))
+}
+
 describe('TodayScreen', () => {
   it('puts one task on top with its first step', async () => {
     renderToday()
     expect(await screen.findByRole('heading', { name: /apply to 1 data analyst role/i })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: /open saved jobs/i })).not.toBeChecked()
     expect(screen.getByText('Clean survey data')).toBeInTheDocument()
+  })
+
+  it('shows only names until you tap a task', async () => {
+    renderToday()
+    await screen.findByText('Clean survey data')
+    expect(screen.queryByRole('button', { name: 'Mark done' })).not.toBeInTheDocument()
+    openTask(/^clean survey data$/i)
+    expect(screen.getByRole('button', { name: 'Mark done' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Set timer' })).toBeInTheDocument()
   })
 
   it('resets yesterday before loading', async () => {
@@ -81,17 +94,19 @@ describe('TodayScreen', () => {
     expect(await screen.findByText('Reply to recruiter')).toBeInTheDocument()
   })
 
-  it('marks a task done', async () => {
+  it('marks the top task done', async () => {
     renderToday()
     await screen.findByText('Clean survey data')
-    fireEvent.click(screen.getAllByRole('button', { name: /^done$/i })[0])
+    openTask(/apply to 1 data analyst role/i)
+    fireEvent.click(screen.getByRole('button', { name: 'Mark done' }))
     await waitFor(() => expect(api.finishTask).toHaveBeenCalledWith('a'))
   })
 
   it('moves another task to the top', async () => {
     renderToday()
     await screen.findByText('Clean survey data')
-    fireEvent.click(screen.getByRole('button', { name: /start here/i }))
+    openTask(/^clean survey data$/i)
+    fireEvent.click(screen.getByRole('button', { name: 'Do this first' }))
     await waitFor(() => expect(api.startHere).toHaveBeenCalledWith('b'))
   })
 
@@ -99,14 +114,15 @@ describe('TodayScreen', () => {
     api.finishTask.mockRejectedValue(new TypeError('Failed to fetch'))
     renderToday()
     await screen.findByText('Clean survey data')
-    fireEvent.click(screen.getAllByRole('button', { name: /^done$/i })[0])
+    openTask(/apply to 1 data analyst role/i)
+    fireEvent.click(screen.getByRole('button', { name: 'Mark done' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't mark/i)
   })
 
   it('points to Later when Today is empty', async () => {
     api.fetchToday.mockResolvedValue({ active: [], done: [] })
     renderToday()
-    expect(await screen.findByRole('link', { name: /pick up to 3 from later/i })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /pick something from later/i })).toBeInTheDocument()
   })
 
   it('never shows a count of tasks waiting', async () => {
@@ -115,12 +131,11 @@ describe('TodayScreen', () => {
     expect(screen.queryByText(/\b\d+\s+(tasks?|left|remaining)\b/i)).not.toBeInTheDocument()
   })
 
-  it('ticks a step and fills the progress line', async () => {
+  it('ticks a step', async () => {
     renderToday()
     const box = await screen.findByRole('checkbox', { name: /open saved jobs/i })
     fireEvent.click(box)
     expect(box).toBeChecked()
-    expect(screen.getAllByRole('progressbar')[0]).toHaveAttribute('aria-valuenow', '1')
     await waitFor(() => expect(api.setStepDone).toHaveBeenCalledWith('s-open saved jobs', true))
   })
 
@@ -133,16 +148,14 @@ describe('TodayScreen', () => {
     expect(box).not.toBeChecked()
   })
 
-  it('adds the next step with Enter', async () => {
+  it('adds the next step with Return', async () => {
     renderToday()
     const input = await screen.findByRole('textbox', { name: /add a step/i })
     fireEvent.change(input, { target: { value: 'pick one posting' } })
     fireEvent.submit(input)
     expect(await screen.findByRole('checkbox', { name: /pick one posting/i })).toBeInTheDocument()
     await waitFor(() =>
-      expect(api.addStep).toHaveBeenCalledWith(
-        expect.objectContaining({ taskId: 'a', body: 'pick one posting', position: 1 }),
-      ),
+      expect(api.addStep).toHaveBeenCalledWith(expect.objectContaining({ taskId: 'a', body: 'pick one posting', position: 1 })),
     )
     expect(input).toHaveValue('')
   })
@@ -155,32 +168,53 @@ describe('TodayScreen', () => {
     fireEvent.submit(input)
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't add the step/i)
     await waitFor(() => expect(input).toHaveValue('pick one posting'))
-    expect(screen.queryByRole('checkbox', { name: /pick one posting/i })).not.toBeInTheDocument()
   })
 
-  it('shows where to pick up the other tasks', async () => {
+  it('set timer: 5 minutes is picked first, then start', async () => {
     renderToday()
-    expect(await screen.findByText(/next: open the file/i)).toBeInTheDocument()
-  })
-
-  it('starts a 5-minute timer on the first unticked step', async () => {
-    renderToday()
-    fireEvent.click(await screen.findByRole('button', { name: '5 min' }))
+    fireEvent.click(await screen.findByRole('button', { name: /set timer/i }))
+    expect(screen.getByRole('button', { name: '5' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: /start/i }))
     expect(screen.getByRole('timer')).toHaveTextContent('5:00')
-    expect(screen.getByText('open saved jobs')).toBeInTheDocument()
+    expect(screen.getByText('Apply to 1 data analyst role')).toBeInTheDocument()
   })
 
-  it('offers longer timers too', async () => {
-    renderToday()
-    fireEvent.click(await screen.findByRole('button', { name: '45 min' }))
+  it('set timer: pick 45, and it remembers 45 next time', async () => {
+    const first = renderToday()
+    fireEvent.click(await screen.findByRole('button', { name: /set timer/i }))
+    fireEvent.click(screen.getByRole('button', { name: '45' }))
+    fireEvent.click(screen.getByRole('button', { name: /start/i }))
     expect(screen.getByRole('timer')).toHaveTextContent('45:00')
-    expect(screen.getByText(/focus round · 45 min/i)).toBeInTheDocument()
+    first.unmount()
+    window.localStorage.removeItem('today.timer')
+    renderToday()
+    fireEvent.click(await screen.findByRole('button', { name: /set timer/i }))
+    expect(screen.getByRole('button', { name: '45' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('lets you rename a task by tapping its name', async () => {
+  it('set timer: type your own length', async () => {
     renderToday()
-    fireEvent.click(await screen.findByRole('button', { name: /clean survey data\. edit name/i }))
-    const input = screen.getByRole('textbox', { name: /edit "clean survey data"/i })
+    fireEvent.click(await screen.findByRole('button', { name: /set timer/i }))
+    fireEvent.change(screen.getByRole('textbox', { name: /other length/i }), { target: { value: '40' } })
+    fireEvent.click(screen.getByRole('button', { name: /start/i }))
+    expect(screen.getByRole('timer')).toHaveTextContent('40:00')
+  })
+
+  it('set timer: refuses a length over 180 minutes', async () => {
+    renderToday()
+    fireEvent.click(await screen.findByRole('button', { name: /set timer/i }))
+    fireEvent.change(screen.getByRole('textbox', { name: /other length/i }), { target: { value: '500' } })
+    fireEvent.click(screen.getByRole('button', { name: /start/i }))
+    expect(screen.getByText('1 to 180 minutes')).toBeInTheDocument()
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+  })
+
+  it('renames a task', async () => {
+    renderToday()
+    await screen.findByText('Clean survey data')
+    openTask(/^clean survey data$/i)
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    const input = screen.getByRole('textbox', { name: /rename "clean survey data"/i })
     fireEvent.change(input, { target: { value: 'Clean the survey data' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(await screen.findByText('Clean the survey data')).toBeInTheDocument()
@@ -194,7 +228,7 @@ describe('TodayScreen', () => {
     })
     renderToday()
     expect(await screen.findByText('Call mom')).toBeInTheDocument()
-    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '5 min' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /set timer/i })).toBeInTheDocument()
   })
 })

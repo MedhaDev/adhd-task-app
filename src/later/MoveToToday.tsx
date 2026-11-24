@@ -4,10 +4,7 @@ import { moveErrorMessage, moveToToday } from '../data/today'
 
 type Props = { taskId: string; title: string; onMoved: () => void; onCancel: () => void }
 
-/**
- * Moving into Today offers one question: the very first 2-minute step.
- * It helps with starting, but it's optional: not every task needs one.
- */
+/** Move into Today, with an optional first tiny step. Return (or →) moves it. */
 export function MoveToToday({ taskId, title, onMoved, onCancel }: Props) {
   const [step, setStep] = useState('')
   const [busy, setBusy] = useState(false)
@@ -15,6 +12,7 @@ export function MoveToToday({ taskId, title, onMoved, onCancel }: Props) {
 
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (busy) return
     setBusy(true)
     setError(null)
     try {
@@ -27,33 +25,29 @@ export function MoveToToday({ taskId, title, onMoved, onCancel }: Props) {
   }
 
   return (
-    <form className="move-form" onSubmit={submit} noValidate>
-      <label className="field-label">
-        <span className="label">First tiny step · optional</span>
+    <form className="inline-form" onSubmit={submit} noValidate>
+      <div className="inline-line">
         <input
-          className="field"
+          className="quiet-field"
           type="text"
           autoFocus
           autoComplete="off"
+          enterKeyHint="go"
           maxLength={500}
-          placeholder="Open the job posting"
+          placeholder="first tiny step (optional)"
           aria-label={`First step for "${title}" (optional)`}
           value={step}
           onChange={(e) => {
             setStep(e.target.value)
             if (error) setError(null)
           }}
+          onKeyDown={(e) => e.key === 'Escape' && onCancel()}
         />
-      </label>
-      {error ? <Alert>{error}</Alert> : null}
-      <div className="actions">
-        <button className="button" type="submit" aria-busy={busy} disabled={busy}>
-          {busy ? 'Moving…' : 'Move to Today'}
-        </button>
-        <button className="link-button" type="button" onClick={onCancel}>
-          Cancel
+        <button className="word-button" type="submit" aria-label={`Move "${title}" to Today`} aria-busy={busy}>
+          → today
         </button>
       </div>
+      {error ? <Alert>{error}</Alert> : null}
     </form>
   )
 }

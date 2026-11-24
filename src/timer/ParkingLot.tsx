@@ -47,22 +47,20 @@ export function ParkBox({ lot, sessionId }: { lot: Lot; sessionId: string | null
 
   return (
     <form className="park" onSubmit={submit}>
-      <label className="field-label">
-        <span className="label">Park a thought</span>
-        <input
-          ref={inputRef}
-          className="field"
-          type="text"
-          autoComplete="off"
-          maxLength={500}
-          placeholder="Reply to that email"
-          aria-label="Park a thought"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-        />
-      </label>
+      <input
+        ref={inputRef}
+        className="quiet-field park-field"
+        type="text"
+        autoComplete="off"
+        enterKeyHint="done"
+        maxLength={500}
+        placeholder="park a thought"
+        aria-label="Park a thought"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+      />
       <p className="muted park-confirm" aria-live="polite">
-        {confirm ? 'Parked. Back to it.' : ''}
+        {confirm ? 'parked' : ''}
       </p>
     </form>
   )
@@ -73,7 +71,7 @@ export function ParkedReview({ lot }: { lot: Lot }) {
   if (lot.items.length === 0 && !lot.error) return null
   return (
     <section className="parked-review" aria-label="Parked thoughts">
-      <span className="label">Parked while you worked</span>
+      <span className="label">Parked</span>
       {lot.error ? (
         <Alert
           action={
@@ -87,16 +85,14 @@ export function ParkedReview({ lot }: { lot: Lot }) {
       ) : null}
       <ul className="task-list">
         {lot.items.map((item) => (
-          <li key={item.id} className="task-row">
-            <p className="task-title">{item.body}</p>
-            <div className="actions">
-              <button type="button" className="link-button label" onClick={() => void lot.keep(item)}>
-                Keep in Later
-              </button>
-              <button type="button" className="link-button label" onClick={() => void lot.discard(item)}>
-                Delete
-              </button>
-            </div>
+          <li key={item.id} className="task-row parked-row">
+            <span className="task-title">{item.body}</span>
+            <button type="button" className="word-button" aria-label={`Keep "${item.body}" in Later`} onClick={() => void lot.keep(item)}>
+              keep
+            </button>
+            <button type="button" className="symbol-button" aria-label={`Delete "${item.body}"`} onClick={() => void lot.discard(item)}>
+              ×
+            </button>
           </li>
         ))}
       </ul>

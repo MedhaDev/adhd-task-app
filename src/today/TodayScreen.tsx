@@ -1,35 +1,41 @@
+import { useState } from 'react'
 import { Alert } from '../components/Alert'
-import { EditableTitle } from '../components/EditableTitle'
-import { AREA_LABELS } from '../data/areas'
+import { PencilIcon } from '../components/PencilIcon'
+import { RenameInput, TaskItem } from '../components/TaskItem'
+import { textSymbol } from '../lib/textSymbol'
 import type { TodayTask } from '../data/today'
 import { useToday } from '../data/useToday'
 import { routeHref } from '../lib/useRoute'
 import { ParkedReview } from '../timer/ParkingLot'
-import { StartButtons } from '../timer/StartButtons'
+import { SetTimer } from '../timer/SetTimer'
 import { useTimerContext } from '../timer/timerState'
 import type { Minutes } from '../timer/clock'
-import { ProgressLine, StepList } from './Steps'
+import { StepList } from './Steps'
 
-/** The first step not yet ticked, so each task shows where to pick it up. */
-function nextStep(task: TodayTask): string | null {
-  return task.steps.find((s) => s.done_at === null)?.body ?? null
-}
+type Open = { id: string; panel: 'actions' | 'timer' | 'edit' } | null
 
 export function TodayScreen() {
   const today = useToday()
   const { timer, lot } = useTimerContext()
+  const [open, setOpen] = useState<Open>(null)
   const [top, ...rest] = today.active
-  const regularCount = today.active.filter((t) => t.area !== 'fun').length
 
   function startTimer(task: TodayTask, minutes: Minutes) {
     const step = task.steps.find((s) => s.done_at === null) ?? null
+    setOpen(null)
     timer.start({ taskId: task.id, taskTitle: task.title, stepId: step?.id ?? null, stepBody: step?.body ?? null }, minutes)
   }
 
+  function toggle(id: string, panel: NonNullable<Open>['panel']) {
+    setOpen((current) => (current?.id === id && current.panel === panel ? null : { id, panel }))
+  }
+
+  const is = (id: string, panel: NonNullable<Open>['panel']) => open?.id === id && open.panel === panel
+
   if (today.loading) {
     return (
-      <p className="label" aria-live="polite">
-        Loading…
+      <p className="muted" aria-live="polite">
+        …
       </p>
     )
   }
@@ -44,7 +50,7 @@ export function TodayScreen() {
             </button>
           }
         >
-          Couldn't load Today. Your tasks are safe; this is only the connection.
+          Couldn't load Today. Your tasks are safe.
         </Alert>
       ) : null}
 
@@ -70,81 +76,85 @@ export function TodayScreen() {
 
       {!top ? (
         <p className="empty-state">
-          Nothing in Today yet. <a href={routeHref('later')}>Pick up to 3 from Later →</a>
+          <a href={routeHref('later')}>Pick something from Later →</a>
         </p>
       ) : (
         <>
-          <article className="today-top" aria-label={`Start here: ${top.title}`}>
-            <span className="label">Start here{top.area ? ` · ${AREA_LABELS[top.area]}` : ''}</span>
-            <EditableTitle
-              as="h2"
-              className="today-top-title"
-              value={top.title}
-              onSave={(title) => today.rename(top, title)}
-            />
+          <article className="today-top" aria-label={`Now: ${top.title}`}>
+            {is(top.id, 'edit') ? (
+              <RenameInput value={top.title} onSave={(t) => void today.rename(top, t)} onDone={() => setOpen(null)} />
+            ) : (
+              <h2 className="today-top-title">
+                <button
+                  type="button"
+                  className="task-name task-name-strong"
+                  aria-expanded={is(top.id, 'actions')}
+                  onClick={() => toggle(top.id, 'actions')}
+                >
+                  {top.title}
+                </button>
+              </h2>
+            )}
+            {is(top.id, 'actions') ? (
+              <div className="task-actions">
+                <button type="button" className="symbol-button" aria-label="Mark done" title="Mark done" onClick={() => void today.finish(top)}>
+                  {textSymbol('✓')}
+                </button>
+                <button type="button" className="symbol-button" aria-label="Rename" title="Rename" onClick={() => toggle(top.id, 'edit')}>
+                  <PencilIcon />
+                </button>
+                <button type="button" className="symbol-button" aria-label="Back to Later" title="Back to Later" onClick={() => void today.backToLater(top)}>
+                  {textSymbol('←')}
+                </button>
+              </div>
+            ) : null}
             <StepList
               steps={top.steps}
               onToggle={(step) => void today.toggleStep(top, step)}
               onAdd={(body) => today.addStepTo(top, body)}
             />
-            <StartButtons taskTitle={top.title} onStart={(m) => startTimer(top, m)} />
-            <div className="actions">
-              <button type="button" className="link-button" onClick={() => void today.finish(top)}>
-                Done
+            {is(top.id, 'timer') ? (
+              <SetTimer taskTitle={top.title} onStart={(m) => startTimer(top, m)} />
+            ) : (
+              <button type="button" className="word-button set-timer-button" onClick={() => toggle(top.id, 'timer')}>
+                {textSymbol('▶')} set timer
               </button>
-              <button type="button" className="link-button" onClick={() => void today.backToLater(top)}>
-                Back to Later
-              </button>
-            </div>
+            )}
           </article>
 
           {rest.length > 0 ? (
             <ul className="task-list" aria-label="Also today">
               {rest.map((task) => (
-                <li key={task.id} className="task-row">
-                  <div className="task-line">
-                    <EditableTitle value={task.title} onSave={(title) => today.rename(task, title)} />
-                    {task.area ? <span className="label">{AREA_LABELS[task.area]}</span> : null}
-                  </div>
-                  {nextStep(task) ? <p className="muted step-hint">next: {nextStep(task)}</p> : null}
-                  <ProgressLine steps={task.steps} />
-                  <div className="actions">
-                    <button type="button" className="link-button label" onClick={() => void today.putFirst(task)}>
-                      Start here
-                    </button>
-                    <button type="button" className="link-button label" onClick={() => void today.finish(task)}>
-                      Done
-                    </button>
-                    <button type="button" className="link-button label" onClick={() => void today.backToLater(task)}>
-                      Later
-                    </button>
-                  </div>
-                </li>
+                <TaskItem
+                  key={task.id}
+                  title={task.title}
+                  open={is(task.id, 'actions') || is(task.id, 'timer')}
+                  onToggle={() => toggle(task.id, 'actions')}
+                  editing={is(task.id, 'edit')}
+                  onRename={(t) => void today.rename(task, t)}
+                  onStopEditing={() => setOpen(null)}
+                  actions={[
+                    { symbol: '▶', label: 'Set timer', onClick: () => toggle(task.id, 'timer') },
+                    { symbol: '↑', label: 'Do this first', onClick: () => void today.putFirst(task) },
+                    { symbol: '✓', label: 'Mark done', onClick: () => void today.finish(task) },
+                    { symbol: <PencilIcon />, label: 'Rename', onClick: () => toggle(task.id, 'edit') },
+                    { symbol: '←', label: 'Back to Later', onClick: () => void today.backToLater(task) },
+                  ]}
+                >
+                  {is(task.id, 'timer') ? <SetTimer taskTitle={task.title} onStart={(m) => startTimer(task, m)} /> : null}
+                </TaskItem>
               ))}
             </ul>
-          ) : null}
-
-          {regularCount < 3 ? (
-            <p className="muted">
-              <a href={routeHref('later')}>Room for one more → pick from Later</a>
-            </p>
           ) : null}
         </>
       )}
 
-      {timer.minutesToday > 0 ? (
-        <p className="muted shown-up">You showed up for {timer.minutesToday} min today.</p>
-      ) : null}
-
       {today.done.length > 0 ? (
-        <section className="done-today" aria-label="Done today">
-          <span className="label">Done today</span>
-          <ul className="done-list">
-            {today.done.map((task) => (
-              <li key={task.id}>{task.title}</li>
-            ))}
-          </ul>
-        </section>
+        <ul className="done-list" aria-label="Done today">
+          {today.done.map((task) => (
+            <li key={task.id}>{task.title}</li>
+          ))}
+        </ul>
       ) : null}
     </section>
   )

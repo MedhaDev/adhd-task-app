@@ -45,12 +45,17 @@ function renderLater() {
 }
 
 function addTask(title: string) {
-  fireEvent.change(screen.getByRole('textbox', { name: /new task/i }), { target: { value: title } })
-  fireEvent.click(screen.getByRole('button', { name: /^add$/i }))
+  const input = screen.getByRole('textbox', { name: /new task/i })
+  fireEvent.change(input, { target: { value: title } })
+  fireEvent.submit(input)
 }
 
-function showArea(name: string) {
-  fireEvent.click(within(screen.getByRole('group', { name: /^area$/i })).getByText(name))
+function showArea(word: string) {
+  fireEvent.click(within(screen.getByRole('group', { name: /^area$/i })).getByRole('button', { name: word }))
+}
+
+function openTask(title: string) {
+  fireEvent.click(screen.getByRole('button', { name: title }))
 }
 
 beforeEach(() => {
@@ -72,15 +77,16 @@ afterEach(() => {
 })
 
 describe('LaterScreen', () => {
-  it('lists saved tasks and never shows how many there are', async () => {
+  it('lists task names only, with no counts', async () => {
     renderLater()
     expect(await screen.findByText('Clean survey data')).toBeInTheDocument()
     expect(screen.getByText('Do laundry')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mark done' })).not.toBeInTheDocument()
     expect(screen.queryByText(/\b\d+\s+(tasks?|items?)\b/i)).not.toBeInTheDocument()
   })
 
   describe('areas', () => {
-    it('"All" shows everything, and new tasks there get no area yet', async () => {
+    it('"all" shows everything, and new tasks there get no area yet', async () => {
       renderLater()
       await screen.findByText('Clean survey data')
       addTask('Send 1 cold email')
@@ -93,10 +99,8 @@ describe('LaterScreen', () => {
     it('new tasks go into the area you are looking at', async () => {
       renderLater()
       await screen.findByText('Clean survey data')
-      showArea('Job search')
-      expect(screen.getByText(/brain dump · into job search/i)).toBeInTheDocument()
+      showArea('job')
       addTask('Send 1 cold email')
-      // It stays visible in the Job search view instead of vanishing.
       expect(screen.getByText('Send 1 cold email')).toBeInTheDocument()
       await waitFor(() =>
         expect(api.insertTask).toHaveBeenCalledWith(
@@ -108,35 +112,27 @@ describe('LaterScreen', () => {
     it('shows only the chosen area', async () => {
       renderLater()
       await screen.findByText('Clean survey data')
-      showArea('Personal')
+      showArea('personal')
       expect(screen.queryByText('Clean survey data')).not.toBeInTheDocument()
       expect(screen.getByText('Do laundry')).toBeInTheDocument()
     })
 
-    it('changes a task\'s area with big buttons', async () => {
+    it('changes a task\'s area with plain words', async () => {
       renderLater()
       await screen.findByText('Do laundry')
-      fireEvent.click(screen.getByRole('button', { name: /area: personal\. change area/i }))
-      fireEvent.click(within(screen.getByRole('group', { name: /choose an area/i })).getByText('Fun'))
+      openTask('Do laundry')
+      fireEvent.click(screen.getByRole('button', { name: /area: personal\. change/i }))
+      fireEvent.click(within(screen.getByRole('group', { name: /choose an area/i })).getByRole('button', { name: 'fun' }))
       await waitFor(() => expect(api.updateTaskArea).toHaveBeenCalledWith('t2', 'fun'))
-    })
-
-    it('sorts the new ones one at a time', async () => {
-      renderLater()
-      await screen.findByText('Book dentist')
-      fireEvent.click(screen.getByRole('button', { name: /sort the new ones/i }))
-      expect(screen.getByText('Which area?')).toBeInTheDocument()
-      expect(screen.getByText('Book dentist')).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Personal' }))
-      await waitFor(() => expect(api.updateTaskArea).toHaveBeenCalledWith('t3', 'personal'))
-      expect(await screen.findByText('All sorted.')).toBeInTheDocument()
     })
   })
 
-  it('renames a task by tapping its name', async () => {
+  it('renames a task', async () => {
     renderLater()
-    fireEvent.click(await screen.findByRole('button', { name: /do laundry\. edit name/i }))
-    const input = screen.getByRole('textbox', { name: /edit "do laundry"/i })
+    await screen.findByText('Do laundry')
+    openTask('Do laundry')
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    const input = screen.getByRole('textbox', { name: /rename "do laundry"/i })
     fireEvent.change(input, { target: { value: 'Do laundry and fold' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(await screen.findByText('Do laundry and fold')).toBeInTheDocument()
@@ -146,7 +142,8 @@ describe('LaterScreen', () => {
   it('ticks a task done straight from Later', async () => {
     renderLater()
     await screen.findByText('Do laundry')
-    fireEvent.click(screen.getByRole('button', { name: /mark "do laundry" done/i }))
+    openTask('Do laundry')
+    fireEvent.click(screen.getByRole('button', { name: 'Mark done' }))
     expect(screen.queryByText('Do laundry')).not.toBeInTheDocument()
     await waitFor(() => expect(todayApi.finishTask).toHaveBeenCalledWith('t2'))
   })
@@ -155,17 +152,19 @@ describe('LaterScreen', () => {
     todayApi.finishTask.mockRejectedValue(new TypeError('Failed to fetch'))
     renderLater()
     await screen.findByText('Do laundry')
-    fireEvent.click(screen.getByRole('button', { name: /mark "do laundry" done/i }))
+    openTask('Do laundry')
+    fireEvent.click(screen.getByRole('button', { name: 'Mark done' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't mark "do laundry" done/i)
     expect(screen.getByText('Do laundry')).toBeInTheDocument()
   })
 
-  it('starts a timer on a Later task without moving it to Today', async () => {
+  it('sets a timer on a Later task without moving it to Today', async () => {
     renderLater()
     await screen.findByText('Do laundry')
-    const row = screen.getByText('Do laundry').closest('li') as HTMLElement
-    fireEvent.click(within(row).getByRole('button', { name: /^start$/i }))
-    fireEvent.click(within(row).getByRole('button', { name: '15 min' }))
+    openTask('Do laundry')
+    fireEvent.click(screen.getByRole('button', { name: 'Set timer' }))
+    fireEvent.click(screen.getByRole('button', { name: '15' }))
+    fireEvent.click(screen.getByRole('button', { name: /start/i }))
     expect(screen.getByRole('timer')).toHaveTextContent('15:00')
     expect(todayApi.moveToToday).not.toHaveBeenCalled()
   })
@@ -173,8 +172,9 @@ describe('LaterScreen', () => {
   it('moves a task to Today without a first step', async () => {
     renderLater()
     await screen.findByText('Do laundry')
+    openTask('Do laundry')
+    fireEvent.click(screen.getByRole('button', { name: 'Move to Today' }))
     fireEvent.click(screen.getByRole('button', { name: /move "do laundry" to today/i }))
-    fireEvent.click(screen.getByRole('button', { name: /^move to today$/i }))
     await waitFor(() => expect(todayApi.moveToToday).toHaveBeenCalledWith('t2', ''))
     await waitFor(() => expect(screen.queryByText('Do laundry')).not.toBeInTheDocument())
   })
@@ -182,11 +182,11 @@ describe('LaterScreen', () => {
   it('moves a task to Today with a first step', async () => {
     renderLater()
     await screen.findByText('Do laundry')
-    fireEvent.click(screen.getByRole('button', { name: /move "do laundry" to today/i }))
-    fireEvent.change(screen.getByRole('textbox', { name: /first step for "do laundry"/i }), {
-      target: { value: 'carry the basket' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: /^move to today$/i }))
+    openTask('Do laundry')
+    fireEvent.click(screen.getByRole('button', { name: 'Move to Today' }))
+    const input = screen.getByRole('textbox', { name: /first step for "do laundry"/i })
+    fireEvent.change(input, { target: { value: 'carry the basket' } })
+    fireEvent.submit(input)
     await waitFor(() => expect(todayApi.moveToToday).toHaveBeenCalledWith('t2', 'carry the basket'))
   })
 
@@ -194,8 +194,9 @@ describe('LaterScreen', () => {
     todayApi.moveToToday.mockRejectedValue({ message: 'today_full' })
     renderLater()
     await screen.findByText('Do laundry')
+    openTask('Do laundry')
+    fireEvent.click(screen.getByRole('button', { name: 'Move to Today' }))
     fireEvent.click(screen.getByRole('button', { name: /move "do laundry" to today/i }))
-    fireEvent.click(screen.getByRole('button', { name: /^move to today$/i }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/today already has 3/i)
     expect(screen.getByText('Do laundry')).toBeInTheDocument()
   })
@@ -206,14 +207,13 @@ describe('LaterScreen', () => {
     await screen.findByText('Clean survey data')
     addTask('Apply to 1 role')
 
-    expect(await screen.findByText(/couldn't save this yet/i)).toBeInTheDocument()
+    expect(await screen.findByText(/not saved yet/i)).toBeInTheDocument()
     expect(screen.getByText('Apply to 1 role')).toBeInTheDocument()
     expect(outbox.list().map((p) => p.title)).toEqual(['Apply to 1 role'])
 
     fireEvent.click(screen.getByRole('button', { name: /try again/i }))
-    await waitFor(() => expect(screen.queryByText(/couldn't save this yet/i)).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText(/not saved yet/i)).not.toBeInTheDocument())
     expect(api.insertTask).toHaveBeenCalledTimes(2)
-    // Same id both times, so a retry can't create a duplicate.
     expect(api.insertTask.mock.calls[0][0].id).toBe(api.insertTask.mock.calls[1][0].id)
     expect(outbox.list()).toHaveLength(0)
   })
@@ -229,14 +229,15 @@ describe('LaterScreen', () => {
     api.fetchLaterTasks.mockRejectedValue(new TypeError('Failed to fetch'))
     outbox.add({ id: 'w', title: 'Waiting task', area: null, createdAt: '2026-11-18T11:00:00Z' })
     renderLater()
-    expect(await screen.findByText(/couldn't load your later list/i)).toBeInTheDocument()
+    expect(await screen.findByText(/couldn't load later/i)).toBeInTheDocument()
     expect(screen.getByText('Waiting task')).toBeInTheDocument()
   })
 
   it('lets you undo a delete', async () => {
     renderLater()
     await screen.findByText('Do laundry')
-    fireEvent.click(screen.getByRole('button', { name: /delete "do laundry"/i }))
+    openTask('Do laundry')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(screen.queryByText('Do laundry')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /undo/i }))
     expect(screen.getByText('Do laundry')).toBeInTheDocument()
@@ -246,17 +247,19 @@ describe('LaterScreen', () => {
   it('deletes for real after the undo window', async () => {
     renderLater()
     await screen.findByText('Do laundry')
+    openTask('Do laundry')
     vi.useFakeTimers()
-    fireEvent.click(screen.getByRole('button', { name: /delete "do laundry"/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     await act(async () => {
       vi.advanceTimersByTime(5000)
     })
     expect(api.deleteTask).toHaveBeenCalledWith('t2')
   })
 
-  it('shows no keyboard hints', async () => {
+  it('shows no labels or keyboard hints', async () => {
     renderLater()
     await screen.findByText('Clean survey data')
     expect(screen.queryByText(/press n/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/brain dump/i)).not.toBeInTheDocument()
   })
 })

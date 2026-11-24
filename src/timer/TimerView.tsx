@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { Alert } from '../components/Alert'
-import { formatClock } from './clock'
+import { textSymbol } from '../lib/textSymbol'
 import type { useParkingLot } from '../data/useParkingLot'
+import { formatClock } from './clock'
 import { NoiseControls } from './NoiseControls'
 import { ParkBox, ParkedReview } from './ParkingLot'
 import { useNoise } from './useNoise'
@@ -10,10 +11,10 @@ import type { useTimer } from './useTimer'
 type Timer = ReturnType<typeof useTimer>
 type Lot = ReturnType<typeof useParkingLot>
 
-const KIND_LABEL = { starter: 'Just 5 minutes', focus: 'Focus round', break: 'Break' } as const
+const KIND_LABEL = { starter: 'starter', focus: 'focus', break: 'break' } as const
 const KEEP_GOING = [15, 25, 45] as const
 
-/** The countdown, or the gentle choice when time is up. */
+/** The countdown, or one quiet question when time is up. */
 export function TimerView({ timer, lot, onFinishTask }: { timer: Timer; lot: Lot; onFinishTask: () => void }) {
   const active = timer.active
   const kind = active?.session.kind ?? 'starter'
@@ -32,31 +33,34 @@ export function TimerView({ timer, lot, onFinishTask }: { timer: Timer; lot: Lot
 
   return (
     <section className="timer" aria-label="Timer">
-      {timer.saveWarning ? (
-        <Alert>Couldn't save this timer yet. It keeps running, and saving is retried.</Alert>
-      ) : null}
+      {timer.saveWarning ? <Alert>Not saved yet. The timer keeps running.</Alert> : null}
 
-      <span className="label">
-        {KIND_LABEL[kind]} · {active.session.plannedMinutes} min
-      </span>
-      <p className="timer-task">{active.taskTitle}</p>
-      {active.stepBody && kind !== 'break' ? <p className="muted">{active.stepBody}</p> : null}
-      {kind === 'break' ? <p className="muted">Stand up, drink some water. Not your phone.</p> : null}
+      <div className="timer-top">
+        <span className="label">
+          {KIND_LABEL[kind]} · {active.session.plannedMinutes} min
+        </span>
+        {timer.phase === 'running' && kind !== 'break' ? <NoiseControls noise={noise} /> : null}
+      </div>
 
-      {timer.phase === 'running' ? (
-        <>
+      <div className="timer-middle">
+        <p className="timer-task">{kind === 'break' ? 'break · stand up, drink water' : active.taskTitle}</p>
+        {timer.phase === 'running' ? (
           <p className="timer-clock" role="timer" aria-live="off" aria-label={`${formatClock(timer.remaining)} left`}>
             {formatClock(timer.remaining)}
           </p>
+        ) : null}
+      </div>
+
+      {timer.phase === 'running' ? (
+        <>
           <ParkBox lot={lot} sessionId={active.session.id} />
-          {kind !== 'break' ? <NoiseControls noise={noise} /> : null}
-          <div className="actions">
-            <button type="button" className="link-button" onClick={timer.stop}>
-              Stop
+          <div className="timer-actions">
+            <button type="button" className="word-button" onClick={timer.stop}>
+              stop
             </button>
             {kind !== 'break' ? (
-              <button type="button" className="link-button" onClick={onFinishTask}>
-                Done with this task
+              <button type="button" className="word-button" aria-label="Done with this task" onClick={onFinishTask}>
+                {textSymbol('✓')} done
               </button>
             ) : null}
           </div>
@@ -64,43 +68,29 @@ export function TimerView({ timer, lot, onFinishTask }: { timer: Timer; lot: Lot
       ) : (
         <div className="timer-ended" role="status">
           <ParkedReview lot={lot} />
-          {kind === 'starter' ? (
+          {kind === 'focus' ? (
             <>
-              <p className="timer-message">5 minutes done. You started. Keep going?</p>
-              <div className="actions">
-                {KEEP_GOING.map((m) => (
-                  <button key={m} type="button" className="button" onClick={() => timer.keepGoing(m)}>
-                    Keep going {m} min
-                  </button>
-                ))}
-                <button type="button" className="link-button" onClick={timer.stop}>
-                  Stop here
+              <p className="timer-message">break?</p>
+              <div className="timer-actions">
+                <button type="button" className="word-button" onClick={timer.takeBreak}>
+                  5 min
                 </button>
-              </div>
-            </>
-          ) : kind === 'focus' ? (
-            <>
-              <p className="timer-message">Round done. Take a 5-minute break?</p>
-              <div className="actions">
-                <button type="button" className="button" onClick={timer.takeBreak}>
-                  Take a break
-                </button>
-                <button type="button" className="link-button" onClick={timer.stop}>
-                  Stop here
+                <button type="button" className="word-button" onClick={timer.stop}>
+                  stop
                 </button>
               </div>
             </>
           ) : (
             <>
-              <p className="timer-message">Break's over. Another round?</p>
-              <div className="actions">
+              <p className="timer-message">keep going?</p>
+              <div className="timer-actions">
                 {KEEP_GOING.map((m) => (
-                  <button key={m} type="button" className="button" onClick={() => timer.keepGoing(m)}>
-                    Another {m} min
+                  <button key={m} type="button" className="word-button" aria-label={`Keep going ${m} min`} onClick={() => timer.keepGoing(m)}>
+                    {m}
                   </button>
                 ))}
-                <button type="button" className="link-button" onClick={timer.stop}>
-                  I'm done for now
+                <button type="button" className="word-button" onClick={timer.stop}>
+                  stop
                 </button>
               </div>
             </>

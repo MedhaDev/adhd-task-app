@@ -10,3 +10,11 @@ export const AREA_LABELS: Record<Area, string> = {
   personal: 'Personal',
   fun: 'Fun',
 }
+
+/** Short lowercase words for the quiet, minimal screens. */
+export const AREA_WORDS: Record<Area, string> = {
+  work: 'work',
+  job_search: 'job',
+  personal: 'personal',
+  fun: 'fun',
+}

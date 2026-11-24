@@ -3,10 +3,19 @@
  * by counting ticks, so it stays right if the tab sleeps or the phone locks.
  */
 export type SessionKind = 'starter' | 'focus' | 'break'
-export type Minutes = 5 | 15 | 25 | 45
+/** Whole minutes, 1 to 180. */
+export type Minutes = number
 
-/** The lengths offered when starting a timer. 5 is first, for the hard-to-start days. */
+/** The quick lengths offered when setting a timer. 5 is first, for the hard-to-start days. */
 export const START_OPTIONS: readonly Minutes[] = [5, 15, 25, 45]
+export const MIN_MINUTES = 1
+export const MAX_MINUTES = 180
+
+/** A length typed by hand, or null if it isn't a whole number from 1 to 180. */
+export function parseMinutes(text: string): Minutes | null {
+  const n = Number(text.trim())
+  return Number.isInteger(n) && n >= MIN_MINUTES && n <= MAX_MINUTES ? n : null
+}
 
 export type TimerSession = {
   id: string
