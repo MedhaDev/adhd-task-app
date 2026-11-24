@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { updateTaskTitle } from './tasks'
 import {
   addStep,
   dayStart,
@@ -95,8 +96,25 @@ export function useToday() {
     [patchSteps],
   )
 
+  /** Rename a task in place; put the old name back and say so if saving fails. */
+  const rename = useCallback(async (task: TodayTask, title: string): Promise<boolean> => {
+    const trimmed = title.trim()
+    if (!trimmed || trimmed === task.title) return true
+    setActionError(null)
+    setActive((tasks) => tasks.map((t) => (t.id === task.id ? { ...t, title: trimmed } : t)))
+    try {
+      await updateTaskTitle(task.id, trimmed)
+      return true
+    } catch {
+      setActive((tasks) => tasks.map((t) => (t.id === task.id ? { ...t, title: task.title } : t)))
+      setActionError(`Couldn't rename "${task.title}". Try again.`)
+      return false
+    }
+  }, [])
+
   return {
     active,
+    rename,
     done,
     loading,
     loadError,

@@ -35,3 +35,8 @@ export async function deleteTask(id: string): Promise<void> {
   const { error } = await supabase.from('tasks').delete().eq('id', id)
   if (error) throw error
 }
+
+export async function updateTaskTitle(id: string, title: string): Promise<void> {
+  const { error } = await supabase.from('tasks').update({ title }).eq('id', id)
+  if (error) throw error
+}

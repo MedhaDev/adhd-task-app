@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Area } from './areas'
 import { outbox, type PendingTask } from './outbox'
-import { deleteTask, fetchLaterTasks, insertTask, updateTaskArea, type Task } from './tasks'
+import { finishTask } from './today'
+import { deleteTask, fetchLaterTasks, insertTask, updateTaskArea, updateTaskTitle, type Task } from './tasks'
 
 export type SaveState = 'saved' | 'saving' | 'failed'
 export type LaterItem = { id: string; title: string; area: Area | null; createdAt: string; save: SaveState }
@@ -112,6 +113,48 @@ export function useLaterTasks() {
     [items, patch],
   )
 
+  /** Rename a task. Unsaved tasks are renamed in the copy waiting on this device. */
+  const rename = useCallback(
+    async (id: string, title: string): Promise<boolean> => {
+      const trimmed = title.trim()
+      const before = items.find((i) => i.id === id)
+      if (!before || !trimmed || trimmed === before.title) return true
+      setActionError(null)
+      patch(id, { title: trimmed })
+      if (before.save !== 'saved') {
+        const pending = outbox.list().find((p) => p.id === id)
+        if (pending) outbox.add({ ...pending, title: trimmed })
+        return true
+      }
+      try {
+        await updateTaskTitle(id, trimmed)
+        return true
+      } catch {
+        patch(id, { title: before.title })
+        setActionError(`Couldn't rename "${before.title}". Try again.`)
+        return false
+      }
+    },
+    [items, patch],
+  )
+
+  /** Tick a task off straight from Later; it shows up in Done today. */
+  const markDone = useCallback(
+    async (id: string) => {
+      const item = items.find((i) => i.id === id)
+      if (!item || item.save !== 'saved') return
+      setActionError(null)
+      setItems((list) => list.filter((i) => i.id !== id))
+      try {
+        await finishTask(id)
+      } catch {
+        setItems((list) => [item, ...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
+        setActionError(`Couldn't mark "${item.title}" done, so it's back in the list. Try again.`)
+      }
+    },
+    [items],
+  )
+
   const finishDelete = useCallback(async (item: LaterItem) => {
     deleteTimer.current = null
     setRecentlyDeleted(null)
@@ -162,6 +205,8 @@ export function useLaterTasks() {
     add,
     retry,
     setArea,
+    rename,
+    markDone,
     remove,
     undoDelete,
     dismissError: () => setActionError(null),
