@@ -74,7 +74,7 @@ export function LaterScreen() {
 
       <form className="dump" onSubmit={submit}>
         <label className="field-label">
-          <span className="label">Brain dump · press N to jump here · Enter to add</span>
+          <span className="label">Brain dump</span>
           <input
             ref={inputRef}
             className="field dump-field"

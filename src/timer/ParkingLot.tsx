@@ -48,7 +48,7 @@ export function ParkBox({ lot, sessionId }: { lot: Lot; sessionId: string | null
   return (
     <form className="park" onSubmit={submit}>
       <label className="field-label">
-        <span className="label">Park a thought · press P · Enter to park</span>
+        <span className="label">Park a thought</span>
         <input
           ref={inputRef}
           className="field"
