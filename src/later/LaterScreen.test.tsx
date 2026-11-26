@@ -10,7 +10,14 @@ const api = vi.hoisted(() => ({
   deleteTask: vi.fn(),
 }))
 vi.mock('../data/tasks', () => api)
-const todayApi = vi.hoisted(() => ({ moveToToday: vi.fn(), finishTask: vi.fn(), setStepDone: vi.fn(), addStep: vi.fn() }))
+const todayApi = vi.hoisted(() => ({
+  moveToToday: vi.fn(),
+  finishTask: vi.fn(),
+  setStepDone: vi.fn(),
+  addStep: vi.fn(),
+  updateStepBody: vi.fn(),
+  deleteStep: vi.fn(),
+}))
 vi.mock('../data/today', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../data/today')>()),
   ...todayApi,
@@ -82,6 +89,8 @@ beforeEach(() => {
   todayApi.finishTask.mockResolvedValue(undefined)
   todayApi.setStepDone.mockResolvedValue(undefined)
   todayApi.addStep.mockResolvedValue(undefined)
+  todayApi.updateStepBody.mockResolvedValue(undefined)
+  todayApi.deleteStep.mockResolvedValue(undefined)
 })
 
 afterEach(() => {
@@ -141,16 +150,28 @@ describe('LaterScreen', () => {
     })
   })
 
-  it('renames a task', async () => {
+  it('renames a task by tapping its name and typing', async () => {
     renderLater()
     await screen.findByText('Do laundry')
     openTask('Do laundry')
-    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
-    const input = screen.getByRole('textbox', { name: /rename "do laundry"/i })
+    expect(screen.queryByRole('button', { name: 'Rename' })).not.toBeInTheDocument()
+    const input = screen.getByRole('textbox', { name: /edit "do laundry"/i })
+    expect(input).toHaveFocus()
     fireEvent.change(input, { target: { value: 'Do laundry and fold' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(await screen.findByText('Do laundry and fold')).toBeInTheDocument()
     await waitFor(() => expect(api.updateTaskTitle).toHaveBeenCalledWith('t2', 'Do laundry and fold'))
+  })
+
+  it('Escape leaves the name as it was', async () => {
+    renderLater()
+    await screen.findByText('Do laundry')
+    openTask('Do laundry')
+    const input = screen.getByRole('textbox', { name: /edit "do laundry"/i })
+    fireEvent.change(input, { target: { value: 'oops' } })
+    fireEvent.keyDown(input, { key: 'Escape' })
+    expect(screen.getByText('Do laundry')).toBeInTheDocument()
+    expect(api.updateTaskTitle).not.toHaveBeenCalled()
   })
 
   it('ticks a task done straight from Later', async () => {
@@ -212,7 +233,7 @@ describe('LaterScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Move to Today' }))
     fireEvent.click(screen.getByRole('button', { name: /move "do laundry" to today/i }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/today already has 3/i)
-    expect(screen.getByText('Do laundry')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Do laundry')).toBeInTheDocument()
   })
 
   it('keeps a task that failed to save, says so, and retries', async () => {
@@ -344,6 +365,45 @@ describe('LaterScreen', () => {
       openTask('Buy running gear · 2')
       fireEvent.click(screen.getByRole('button', { name: 'Move to Today' }))
       expect(await screen.findByRole('alert')).toHaveTextContent(/today already has 3/i)
+    })
+  })
+
+  describe('editing step words', () => {
+    it('tap a step\'s words to fix them', async () => {
+      renderLater()
+      await screen.findByText('Buy running gear')
+      openTask('Buy running gear · 2')
+      fireEvent.click(screen.getByRole('button', { name: 'shoes' }))
+      const input = screen.getByRole('textbox', { name: /edit step "shoes"/i })
+      fireEvent.change(input, { target: { value: 'trail shoes' } })
+      fireEvent.keyDown(input, { key: 'Enter' })
+      expect(await screen.findByRole('button', { name: 'trail shoes' })).toBeInTheDocument()
+      await waitFor(() => expect(todayApi.updateStepBody).toHaveBeenCalledWith('g1', 'trail shoes'))
+    })
+
+    it('clearing a step\'s words removes it', async () => {
+      renderLater()
+      await screen.findByText('Buy running gear')
+      openTask('Buy running gear · 2')
+      fireEvent.click(screen.getByRole('button', { name: 'leggings' }))
+      const input = screen.getByRole('textbox', { name: /edit step "leggings"/i })
+      fireEvent.change(input, { target: { value: '' } })
+      fireEvent.keyDown(input, { key: 'Enter' })
+      await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'leggings' })).not.toBeInTheDocument())
+      expect(todayApi.deleteStep).toHaveBeenCalledWith('g2')
+    })
+
+    it('puts the step back and says so if removing fails', async () => {
+      todayApi.deleteStep.mockRejectedValue(new TypeError('Failed to fetch'))
+      renderLater()
+      await screen.findByText('Buy running gear')
+      openTask('Buy running gear · 2')
+      fireEvent.click(screen.getByRole('button', { name: 'leggings' }))
+      const input = screen.getByRole('textbox', { name: /edit step "leggings"/i })
+      fireEvent.change(input, { target: { value: '' } })
+      fireEvent.keyDown(input, { key: 'Enter' })
+      expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't remove "leggings"/i)
+      expect(screen.getByRole('checkbox', { name: 'leggings' })).toBeInTheDocument()
     })
   })
 })

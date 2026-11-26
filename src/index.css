@@ -428,7 +428,7 @@ button {
 }
 
 /* A plain notebook square instead of the browser's checkbox. */
-.step input {
+.step input[type='checkbox'] {
   appearance: none;
   flex: none;
   width: 16px;
@@ -441,7 +441,7 @@ button {
   cursor: pointer;
 }
 
-.step input:checked::after {
+.step input[type='checkbox']:checked::after {
   content: '';
   position: absolute;
   inset: 3px;
@@ -875,4 +875,39 @@ button {
 /* Inside a task row, "+ step" needs no underline of its own (the row already has one). */
 .task-row .quiet-field {
   border-bottom-color: transparent;
+}
+
+/* Editing in place: the text box looks like the words it replaces. */
+.edit-line {
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--muted);
+  border-radius: 0;
+  padding: 8px 0;
+  min-height: 40px;
+  width: 100%;
+}
+
+.edit-line:focus-visible {
+  outline: none;
+  border-bottom-color: var(--text);
+}
+
+.step-text {
+  font: inherit;
+  color: inherit;
+  background-color: transparent;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: text;
+  overflow-wrap: anywhere;
+}
+
+.step-edit {
+  flex: 1;
+  min-height: 28px;
+  padding: 0 0 2px;
 }

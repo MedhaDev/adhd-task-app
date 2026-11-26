@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Alert } from '../components/Alert'
-import { PencilIcon } from '../components/PencilIcon'
 import { TaskItem } from '../components/TaskItem'
 import { AREA_LABELS, AREA_WORDS, AREAS, type Area } from '../data/areas'
 import { useLaterTasks, type LaterItem } from '../data/useLaterTasks'
@@ -37,7 +36,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
 }
 
-type Panel = 'actions' | 'area' | 'timer' | 'today' | 'edit'
+type Panel = 'actions' | 'area' | 'timer' | 'today'
 type Open = { id: string; panel: Panel } | null
 
 export function LaterScreen() {
@@ -77,8 +76,9 @@ export function LaterScreen() {
     storeFilter(next)
   }
 
+  /** Switch a task's extra box (timer, area, Today); tapping it again goes back to its list. */
   function toggle(id: string, panel: Panel) {
-    setOpen((current) => (current?.id === id && current.panel === panel ? null : { id, panel }))
+    setOpen((current) => (current?.id === id && current.panel === panel ? { id, panel: 'actions' } : { id, panel }))
   }
 
   function startTimer(item: LaterItem, minutes: Minutes) {
@@ -190,11 +190,10 @@ export function LaterScreen() {
                   const left = item.steps.filter((st) => st.done_at === null).length
                   return left > 0 ? `· ${left}` : undefined
                 })()}
-                open={isOpen && panel !== 'edit'}
-                onToggle={() => toggle(item.id, 'actions')}
-                editing={panel === 'edit'}
+                open={isOpen}
+                onOpen={() => setOpen({ id: item.id, panel: 'actions' })}
+                onClose={() => setOpen(null)}
                 onRename={(t) => void later.rename(item.id, t)}
-                onStopEditing={() => setOpen(null)}
                 actions={
                   saved
                     ? [
@@ -204,17 +203,31 @@ export function LaterScreen() {
                           label: 'Move to Today',
                           onClick: () => (item.steps.length > 0 ? void moveWithSteps(item) : toggle(item.id, 'today')),
                         },
-                        { symbol: '✓', label: 'Mark done', onClick: () => void later.markDone(item.id) },
-                        { symbol: <PencilIcon />, label: 'Rename', onClick: () => toggle(item.id, 'edit') },
-                        { symbol: '×', label: 'Delete', onClick: () => later.remove(item.id) },
+                        {
+                          symbol: '✓',
+                          label: 'Mark done',
+                          onClick: () => {
+                            setOpen(null)
+                            void later.markDone(item.id)
+                          },
+                        },
+                        {
+                          symbol: '×',
+                          label: 'Delete',
+                          onClick: () => {
+                            setOpen(null)
+                            later.remove(item.id)
+                          },
+                        },
                       ]
-                    : [{ symbol: <PencilIcon />, label: 'Rename', onClick: () => toggle(item.id, 'edit') }]
+                    : []
                 }
                 trailing={
                   <button
                     type="button"
                     className="word-button area-word"
                     aria-label={`Area: ${item.area ? AREA_LABELS[item.area] : 'none'}. Change`}
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => toggle(item.id, 'area')}
                   >
                     {item.area ? AREA_WORDS[item.area] : 'no area'}
@@ -226,6 +239,7 @@ export function LaterScreen() {
                     steps={item.steps}
                     onToggle={(st) => void later.toggleStep(item, st)}
                     onAdd={(body) => later.addStepTo(item, body)}
+                    onEdit={(st, body) => void later.editStep(item, st, body)}
                   />
                 ) : null}
                 {moveError?.id === item.id ? <Alert>{moveError.message}</Alert> : null}

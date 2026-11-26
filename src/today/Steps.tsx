@@ -1,15 +1,22 @@
 import { useState, type FormEvent } from 'react'
+import { EditLine } from '../components/EditLine'
 import type { Step } from '../data/today'
 
 type Props = {
   steps: Step[]
   onToggle: (step: Step) => void
   onAdd: (body: string) => Promise<boolean>
+  /** New words for a step; empty words remove it. */
+  onEdit?: (step: Step, body: string) => void
 }
 
-/** The open task's steps: tick them off, or add the next small one. The ticks are the progress. */
-export function StepList({ steps, onToggle, onAdd }: Props) {
+/**
+ * A task's steps: the square ticks one off, tapping its words edits them
+ * (clear them and press Return to remove it), "+ step" adds the next one.
+ */
+export function StepList({ steps, onToggle, onAdd, onEdit }: Props) {
   const [draft, setDraft] = useState('')
+  const [editing, setEditing] = useState<string | null>(null)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -25,11 +32,31 @@ export function StepList({ steps, onToggle, onAdd }: Props) {
       {steps.length > 0 ? (
         <ul className="step-list">
           {steps.map((step) => (
-            <li key={step.id}>
-              <label className="step" data-done={step.done_at !== null}>
-                <input type="checkbox" checked={step.done_at !== null} onChange={() => onToggle(step)} />
-                <span className="step-text">{step.body}</span>
-              </label>
+            <li key={step.id} className="step" data-done={step.done_at !== null}>
+              <input
+                type="checkbox"
+                aria-label={step.body}
+                checked={step.done_at !== null}
+                onChange={() => onToggle(step)}
+              />
+              {editing === step.id && onEdit ? (
+                <EditLine
+                  value={step.body}
+                  label={`Edit step "${step.body}"`}
+                  onSave={(body) => onEdit(step, body)}
+                  onDone={() => setEditing(null)}
+                  closeOnBlur
+                  className="step-edit"
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="step-text"
+                  onClick={() => (onEdit ? setEditing(step.id) : onToggle(step))}
+                >
+                  {step.body}
+                </button>
+              )}
             </li>
           ))}
         </ul>

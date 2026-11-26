@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Alert } from '../components/Alert'
-import { PencilIcon } from '../components/PencilIcon'
-import { RenameInput, TaskItem } from '../components/TaskItem'
+import { EditLine } from '../components/EditLine'
+import { TaskItem } from '../components/TaskItem'
 import { textSymbol } from '../lib/textSymbol'
 import type { TodayTask } from '../data/today'
 import { useToday } from '../data/useToday'
@@ -12,7 +12,7 @@ import { useTimerContext } from '../timer/timerState'
 import type { Minutes } from '../timer/clock'
 import { StepList } from './Steps'
 
-type Open = { id: string; panel: 'actions' | 'timer' | 'edit' } | null
+type Open = { id: string; panel: 'actions' | 'timer' } | null
 
 export function TodayScreen() {
   const today = useToday()
@@ -81,29 +81,41 @@ export function TodayScreen() {
       ) : (
         <>
           <article className="today-top" aria-label={`Now: ${top.title}`}>
-            {is(top.id, 'edit') ? (
-              <RenameInput value={top.title} onSave={(t) => void today.rename(top, t)} onDone={() => setOpen(null)} />
-            ) : (
-              <h2 className="today-top-title">
-                <button
-                  type="button"
+            <h2 className="today-top-title">
+              {is(top.id, 'actions') ? (
+                <EditLine
+                  value={top.title}
+                  label={`Edit "${top.title}"`}
+                  onSave={(t) => void today.rename(top, t)}
+                  onDone={() => setOpen(null)}
                   className="task-name task-name-strong"
-                  aria-expanded={is(top.id, 'actions')}
-                  onClick={() => toggle(top.id, 'actions')}
-                >
+                />
+              ) : (
+                <button type="button" className="task-name task-name-strong" onClick={() => toggle(top.id, 'actions')}>
                   {top.title}
                 </button>
-              </h2>
-            )}
+              )}
+            </h2>
             {is(top.id, 'actions') ? (
               <div className="task-actions">
-                <button type="button" className="symbol-button" aria-label="Mark done" title="Mark done" onClick={() => void today.finish(top)}>
+                <button
+                  type="button"
+                  className="symbol-button"
+                  aria-label="Mark done"
+                  title="Mark done"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => void today.finish(top)}
+                >
                   {textSymbol('✓')}
                 </button>
-                <button type="button" className="symbol-button" aria-label="Rename" title="Rename" onClick={() => toggle(top.id, 'edit')}>
-                  <PencilIcon />
-                </button>
-                <button type="button" className="symbol-button" aria-label="Back to Later" title="Back to Later" onClick={() => void today.backToLater(top)}>
+                <button
+                  type="button"
+                  className="symbol-button"
+                  aria-label="Back to Later"
+                  title="Back to Later"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => void today.backToLater(top)}
+                >
                   {textSymbol('←')}
                 </button>
               </div>
@@ -112,6 +124,7 @@ export function TodayScreen() {
               steps={top.steps}
               onToggle={(step) => void today.toggleStep(top, step)}
               onAdd={(body) => today.addStepTo(top, body)}
+              onEdit={(step, body) => void today.editStep(top, step, body)}
             />
             {is(top.id, 'timer') ? (
               <SetTimer taskTitle={top.title} onStart={(m) => startTimer(top, m)} />
@@ -129,15 +142,13 @@ export function TodayScreen() {
                   key={task.id}
                   title={task.title}
                   open={is(task.id, 'actions') || is(task.id, 'timer')}
-                  onToggle={() => toggle(task.id, 'actions')}
-                  editing={is(task.id, 'edit')}
+                  onOpen={() => setOpen({ id: task.id, panel: 'actions' })}
+                  onClose={() => setOpen(null)}
                   onRename={(t) => void today.rename(task, t)}
-                  onStopEditing={() => setOpen(null)}
                   actions={[
                     { symbol: '▶', label: 'Set timer', onClick: () => toggle(task.id, 'timer') },
                     { symbol: '↑', label: 'Do this first', onClick: () => void today.putFirst(task) },
                     { symbol: '✓', label: 'Mark done', onClick: () => void today.finish(task) },
-                    { symbol: <PencilIcon />, label: 'Rename', onClick: () => toggle(task.id, 'edit') },
                     { symbol: '←', label: 'Back to Later', onClick: () => void today.backToLater(task) },
                   ]}
                 >

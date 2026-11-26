@@ -9,6 +9,8 @@ const api = vi.hoisted(() => ({
   sendBackToLater: vi.fn(),
   setStepDone: vi.fn(),
   addStep: vi.fn(),
+  updateStepBody: vi.fn(),
+  deleteStep: vi.fn(),
 }))
 vi.mock('../data/today', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../data/today')>()),
@@ -59,6 +61,8 @@ beforeEach(() => {
   api.sendBackToLater.mockResolvedValue(undefined)
   api.setStepDone.mockResolvedValue(undefined)
   api.addStep.mockResolvedValue(undefined)
+  api.updateStepBody.mockResolvedValue(undefined)
+  api.deleteStep.mockResolvedValue(undefined)
   tasksApi.updateTaskTitle.mockReset().mockResolvedValue(undefined)
 })
 
@@ -209,16 +213,36 @@ describe('TodayScreen', () => {
     expect(screen.queryByRole('timer')).not.toBeInTheDocument()
   })
 
-  it('renames a task', async () => {
+  it('renames a task by tapping its name and typing', async () => {
     renderToday()
     await screen.findByText('Clean survey data')
     openTask(/^clean survey data$/i)
-    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
-    const input = screen.getByRole('textbox', { name: /rename "clean survey data"/i })
+    const input = screen.getByRole('textbox', { name: /edit "clean survey data"/i })
     fireEvent.change(input, { target: { value: 'Clean the survey data' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(await screen.findByText('Clean the survey data')).toBeInTheDocument()
     await waitFor(() => expect(tasksApi.updateTaskTitle).toHaveBeenCalledWith('b', 'Clean the survey data'))
+  })
+
+  it('renames the top task the same way, and has no pencil button', async () => {
+    renderToday()
+    await screen.findByText('Clean survey data')
+    openTask(/apply to 1 data analyst role/i)
+    expect(screen.queryByRole('button', { name: 'Rename' })).not.toBeInTheDocument()
+    const input = screen.getByRole('textbox', { name: /edit "apply to 1 data analyst role"/i })
+    fireEvent.change(input, { target: { value: 'Apply to 2 roles' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(await screen.findByRole('heading', { name: 'Apply to 2 roles' })).toBeInTheDocument()
+  })
+
+  it('edits a step\'s words by tapping them', async () => {
+    renderToday()
+    fireEvent.click(await screen.findByRole('button', { name: 'open saved jobs' }))
+    const input = screen.getByRole('textbox', { name: /edit step "open saved jobs"/i })
+    fireEvent.change(input, { target: { value: 'open LinkedIn saved jobs' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(await screen.findByRole('button', { name: 'open LinkedIn saved jobs' })).toBeInTheDocument()
+    await waitFor(() => expect(api.updateStepBody).toHaveBeenCalledWith('s-open saved jobs', 'open LinkedIn saved jobs'))
   })
 
   it('works fine for a task with no steps', async () => {
