@@ -1,10 +1,12 @@
 import { supabase } from '../lib/supabase'
 import type { TableRow } from '../lib/database.types'
 import type { Area } from './areas'
+import type { Step } from './today'
 
-export type Task = Pick<TableRow<'tasks'>, 'id' | 'title' | 'area' | 'status' | 'created_at'>
+export type Task = Pick<TableRow<'tasks'>, 'id' | 'title' | 'area' | 'status' | 'created_at'> & { steps: Step[] }
 
-const TASK_COLUMNS = 'id, title, area, status, created_at'
+// Each task comes with its steps, so a list inside a task shows in Later too.
+const TASK_COLUMNS = 'id, title, area, status, created_at, steps(id, body, position, done_at)'
 
 /** All tasks in Later, newest first. Throws if the request fails. */
 export async function fetchLaterTasks(): Promise<Task[]> {
@@ -14,7 +16,7 @@ export async function fetchLaterTasks(): Promise<Task[]> {
     .eq('status', 'later')
     .order('created_at', { ascending: false })
   if (error) throw error
-  return data
+  return data.map((t) => ({ ...t, steps: [...(t.steps ?? [])].sort((a, b) => a.position - b.position) }))
 }
 
 /**

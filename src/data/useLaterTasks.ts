@@ -1,20 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Area } from './areas'
 import { outbox, type PendingTask } from './outbox'
-import { finishTask } from './today'
+import { addStep, finishTask, setStepDone, type Step } from './today'
 import { deleteTask, fetchLaterTasks, insertTask, updateTaskArea, updateTaskTitle, type Task } from './tasks'
 
 export type SaveState = 'saved' | 'saving' | 'failed'
-export type LaterItem = { id: string; title: string; area: Area | null; createdAt: string; save: SaveState }
+export type LaterItem = {
+  id: string
+  title: string
+  area: Area | null
+  createdAt: string
+  save: SaveState
+  steps: Step[]
+}
 
 const UNDO_MS = 5000
 
 function fromTask(t: Task): LaterItem {
-  return { id: t.id, title: t.title, area: t.area, createdAt: t.created_at, save: 'saved' }
+  return { id: t.id, title: t.title, area: t.area, createdAt: t.created_at, save: 'saved', steps: t.steps }
 }
 
 function fromPending(p: PendingTask, save: SaveState): LaterItem {
-  return { id: p.id, title: p.title, area: p.area, createdAt: p.createdAt, save }
+  return { id: p.id, title: p.title, area: p.area, createdAt: p.createdAt, save, steps: [] }
 }
 
 function newId(): string {
@@ -138,6 +145,49 @@ export function useLaterTasks() {
     [items, patch],
   )
 
+  const patchSteps = useCallback((id: string, change: (steps: Step[]) => Step[]) => {
+    setItems((list) => list.map((item) => (item.id === id ? { ...item, steps: change(item.steps) } : item)))
+  }, [])
+
+  /** Tick or untick a step inside a Later task; put it back and say so if saving fails. */
+  const toggleStep = useCallback(
+    async (item: LaterItem, step: Step) => {
+      const nowDone = step.done_at === null
+      setActionError(null)
+      patchSteps(item.id, (steps) =>
+        steps.map((s) => (s.id === step.id ? { ...s, done_at: nowDone ? new Date().toISOString() : null } : s)),
+      )
+      try {
+        await setStepDone(step.id, nowDone)
+      } catch {
+        patchSteps(item.id, (steps) => steps.map((s) => (s.id === step.id ? { ...s, done_at: step.done_at } : s)))
+        setActionError(`Couldn't save the tick on "${step.body}". Try again.`)
+      }
+    },
+    [patchSteps],
+  )
+
+  /** Add a step (or a list item) to a Later task. Returns false if it couldn't be saved. */
+  const addStepTo = useCallback(
+    async (item: LaterItem, body: string): Promise<boolean> => {
+      const trimmed = body.trim()
+      if (!trimmed || item.save !== 'saved') return false
+      const position = item.steps.reduce((max, s) => Math.max(max, s.position), -1) + 1
+      const step: Step = { id: crypto.randomUUID(), body: trimmed, position, done_at: null }
+      setActionError(null)
+      patchSteps(item.id, (steps) => [...steps, step])
+      try {
+        await addStep({ id: step.id, taskId: item.id, body: trimmed, position })
+        return true
+      } catch {
+        patchSteps(item.id, (steps) => steps.filter((s) => s.id !== step.id))
+        setActionError(`Couldn't add "${trimmed}". It's still in the box; try again.`)
+        return false
+      }
+    },
+    [patchSteps],
+  )
+
   /** Tick a task off straight from Later; it shows up in Done today. */
   const markDone = useCallback(
     async (id: string) => {
@@ -207,6 +257,8 @@ export function useLaterTasks() {
     setArea,
     rename,
     markDone,
+    toggleStep,
+    addStepTo,
     remove,
     undoDelete,
     dismissError: () => setActionError(null),
