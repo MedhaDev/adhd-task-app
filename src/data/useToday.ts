@@ -3,6 +3,8 @@ import { updateTaskTitle } from './tasks'
 import {
   addStep,
   dayStart,
+  deleteStep,
+  updateStepBody,
   fetchToday,
   finishTask,
   resetToday,
@@ -96,6 +98,33 @@ export function useToday() {
     [patchSteps],
   )
 
+  /** Change a step's words; clearing them removes the step. Puts it back and says so if saving fails. */
+  const editStep = useCallback(
+    async (task: TodayTask, step: Step, body: string) => {
+      const trimmed = body.trim()
+      if (trimmed === step.body) return
+      setActionError(null)
+      if (!trimmed) {
+        patchSteps(task.id, (steps) => steps.filter((s) => s.id !== step.id))
+        try {
+          await deleteStep(step.id)
+        } catch {
+          patchSteps(task.id, (steps) => [...steps, step].sort((a, b) => a.position - b.position))
+          setActionError(`Couldn't remove "${step.body}". Try again.`)
+        }
+        return
+      }
+      patchSteps(task.id, (steps) => steps.map((s) => (s.id === step.id ? { ...s, body: trimmed } : s)))
+      try {
+        await updateStepBody(step.id, trimmed)
+      } catch {
+        patchSteps(task.id, (steps) => steps.map((s) => (s.id === step.id ? { ...s, body: step.body } : s)))
+        setActionError(`Couldn't save "${trimmed}". Try again.`)
+      }
+    },
+    [patchSteps],
+  )
+
   /** Rename a task in place; put the old name back and say so if saving fails. */
   const rename = useCallback(async (task: TodayTask, title: string): Promise<boolean> => {
     const trimmed = title.trim()
@@ -122,6 +151,7 @@ export function useToday() {
     reload: load,
     toggleStep,
     addStepTo,
+    editStep,
     finish: (task: TodayTask) => run(() => finishTask(task.id), `Couldn't mark "${task.title}" done. Try again.`),
     putFirst: (task: TodayTask) => run(() => startHere(task.id), `Couldn't move "${task.title}" to the top. Try again.`),
     backToLater: (task: TodayTask) =>

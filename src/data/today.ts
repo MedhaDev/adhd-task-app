@@ -106,3 +106,13 @@ export async function setStepDone(stepId: string, done: boolean): Promise<void> 
 export function progress(steps: Step[]): { done: number; total: number } {
   return { done: steps.filter((s) => s.done_at !== null).length, total: steps.length }
 }
+
+export async function updateStepBody(stepId: string, body: string): Promise<void> {
+  const { error } = await supabase.from('steps').update({ body }).eq('id', stepId)
+  if (error) throw error
+}
+
+export async function deleteStep(stepId: string): Promise<void> {
+  const { error } = await supabase.from('steps').delete().eq('id', stepId)
+  if (error) throw error
+}

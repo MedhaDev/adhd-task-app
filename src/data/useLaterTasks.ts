@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Area } from './areas'
 import { outbox, type PendingTask } from './outbox'
-import { addStep, finishTask, setStepDone, type Step } from './today'
+import { addStep, deleteStep, finishTask, setStepDone, updateStepBody, type Step } from './today'
 import { deleteTask, fetchLaterTasks, insertTask, updateTaskArea, updateTaskTitle, type Task } from './tasks'
 
 export type SaveState = 'saved' | 'saving' | 'failed'
@@ -188,6 +188,33 @@ export function useLaterTasks() {
     [patchSteps],
   )
 
+  /** Change a step's words; clearing them removes the step. Puts it back and says so if saving fails. */
+  const editStep = useCallback(
+    async (item: LaterItem, step: Step, body: string) => {
+      const trimmed = body.trim()
+      if (trimmed === step.body) return
+      setActionError(null)
+      if (!trimmed) {
+        patchSteps(item.id, (steps) => steps.filter((s) => s.id !== step.id))
+        try {
+          await deleteStep(step.id)
+        } catch {
+          patchSteps(item.id, (steps) => [...steps, step].sort((a, b) => a.position - b.position))
+          setActionError(`Couldn't remove "${step.body}". Try again.`)
+        }
+        return
+      }
+      patchSteps(item.id, (steps) => steps.map((s) => (s.id === step.id ? { ...s, body: trimmed } : s)))
+      try {
+        await updateStepBody(step.id, trimmed)
+      } catch {
+        patchSteps(item.id, (steps) => steps.map((s) => (s.id === step.id ? { ...s, body: step.body } : s)))
+        setActionError(`Couldn't save "${trimmed}". Try again.`)
+      }
+    },
+    [patchSteps],
+  )
+
   /** Tick a task off straight from Later; it shows up in Done today. */
   const markDone = useCallback(
     async (id: string) => {
@@ -259,6 +286,7 @@ export function useLaterTasks() {
     markDone,
     toggleStep,
     addStepTo,
+    editStep,
     remove,
     undoDelete,
     dismissError: () => setActionError(null),
