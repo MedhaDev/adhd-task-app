@@ -17,6 +17,8 @@ type Props = {
   children?: ReactNode
   className?: string
   strong?: boolean
+  /** A faint note after the name when closed, like "· 3" for things left inside. */
+  hint?: string
 }
 
 /**
@@ -24,7 +26,7 @@ type Props = {
  * tap again to hide them.
  */
 export function TaskItem(props: Props) {
-  const { title, open, onToggle, actions, trailing, editing, onRename, onStopEditing, children, className, strong } = props
+  const { title, open, onToggle, actions, trailing, editing, onRename, onStopEditing, children, className, strong, hint } = props
   return (
     <li className={`task-row ${className ?? ''}`}>
       {editing ? (
@@ -37,6 +39,7 @@ export function TaskItem(props: Props) {
           onClick={onToggle}
         >
           {title}
+          {hint && !open ? <span className="task-hint"> {hint}</span> : null}
         </button>
       )}
       {open && !editing ? (

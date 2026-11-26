@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({
   deleteTask: vi.fn(),
 }))
 vi.mock('../data/tasks', () => api)
-const todayApi = vi.hoisted(() => ({ moveToToday: vi.fn(), finishTask: vi.fn() }))
+const todayApi = vi.hoisted(() => ({ moveToToday: vi.fn(), finishTask: vi.fn(), setStepDone: vi.fn(), addStep: vi.fn() }))
 vi.mock('../data/today', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../data/today')>()),
   ...todayApi,
@@ -34,7 +34,19 @@ const saved = [
   { id: 't1', title: 'Clean survey data', area: 'work', status: 'later', created_at: '2026-11-18T10:00:00Z' },
   { id: 't2', title: 'Do laundry', area: 'personal', status: 'later', created_at: '2026-11-18T09:00:00Z' },
   { id: 't3', title: 'Book dentist', area: null, status: 'later', created_at: '2026-11-18T08:00:00Z' },
-]
+  {
+    id: 't4',
+    title: 'Buy running gear',
+    area: 'personal',
+    status: 'later',
+    created_at: '2026-11-18T07:00:00Z',
+    steps: [
+      { id: 'g1', body: 'shoes', position: 0, done_at: null },
+      { id: 'g2', body: 'leggings', position: 1, done_at: null },
+      { id: 'g3', body: 'socks', position: 2, done_at: '2026-11-18T12:00:00Z' },
+    ],
+  },
+].map((t) => ({ steps: [], ...t }))
 
 function renderLater() {
   return render(
@@ -68,6 +80,8 @@ beforeEach(() => {
   api.updateTaskTitle.mockResolvedValue(undefined)
   todayApi.moveToToday.mockResolvedValue(undefined)
   todayApi.finishTask.mockResolvedValue(undefined)
+  todayApi.setStepDone.mockResolvedValue(undefined)
+  todayApi.addStep.mockResolvedValue(undefined)
 })
 
 afterEach(() => {
@@ -261,5 +275,75 @@ describe('LaterScreen', () => {
     await screen.findByText('Clean survey data')
     expect(screen.queryByText(/press n/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/brain dump/i)).not.toBeInTheDocument()
+  })
+
+  describe('steps inside a Later task', () => {
+    it('shows a faint count of what is left inside, only while closed', async () => {
+      renderLater()
+      expect(await screen.findByText('· 2')).toBeInTheDocument()
+      openTask('Buy running gear · 2')
+      expect(screen.queryByText('· 2')).not.toBeInTheDocument()
+    })
+
+    it('shows the list when you tap the task, without moving it to Today', async () => {
+      renderLater()
+      await screen.findByText('Buy running gear')
+      expect(screen.queryByRole('checkbox', { name: 'shoes' })).not.toBeInTheDocument()
+      openTask('Buy running gear · 2')
+      expect(screen.getByRole('checkbox', { name: 'shoes' })).not.toBeChecked()
+      expect(screen.getByRole('checkbox', { name: 'socks' })).toBeChecked()
+      expect(todayApi.moveToToday).not.toHaveBeenCalled()
+    })
+
+    it('ticks an item', async () => {
+      renderLater()
+      await screen.findByText('Buy running gear')
+      openTask('Buy running gear · 2')
+      fireEvent.click(screen.getByRole('checkbox', { name: 'shoes' }))
+      expect(screen.getByRole('checkbox', { name: 'shoes' })).toBeChecked()
+      await waitFor(() => expect(todayApi.setStepDone).toHaveBeenCalledWith('g1', true))
+    })
+
+    it('adds an item with Return', async () => {
+      renderLater()
+      await screen.findByText('Buy running gear')
+      openTask('Buy running gear · 2')
+      const input = screen.getByRole('textbox', { name: /add a step/i })
+      fireEvent.change(input, { target: { value: 'water bottle' } })
+      fireEvent.submit(input)
+      expect(await screen.findByRole('checkbox', { name: 'water bottle' })).toBeInTheDocument()
+      await waitFor(() =>
+        expect(todayApi.addStep).toHaveBeenCalledWith(expect.objectContaining({ taskId: 't4', body: 'water bottle', position: 3 })),
+      )
+    })
+
+    it('untick goes back and says so if saving fails', async () => {
+      todayApi.setStepDone.mockRejectedValue(new TypeError('Failed to fetch'))
+      renderLater()
+      await screen.findByText('Buy running gear')
+      openTask('Buy running gear · 2')
+      fireEvent.click(screen.getByRole('checkbox', { name: 'shoes' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't save the tick/i)
+      expect(screen.getByRole('checkbox', { name: 'shoes' })).not.toBeChecked()
+    })
+
+    it('a task with steps goes straight to Today, no first-step question', async () => {
+      renderLater()
+      await screen.findByText('Buy running gear')
+      openTask('Buy running gear · 2')
+      fireEvent.click(screen.getByRole('button', { name: 'Move to Today' }))
+      expect(screen.queryByRole('textbox', { name: /first step/i })).not.toBeInTheDocument()
+      await waitFor(() => expect(todayApi.moveToToday).toHaveBeenCalledWith('t4', ''))
+      await waitFor(() => expect(screen.queryByText('Buy running gear')).not.toBeInTheDocument())
+    })
+
+    it('says so if Today is full', async () => {
+      todayApi.moveToToday.mockRejectedValue({ message: 'today_full' })
+      renderLater()
+      await screen.findByText('Buy running gear')
+      openTask('Buy running gear · 2')
+      fireEvent.click(screen.getByRole('button', { name: 'Move to Today' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(/today already has 3/i)
+    })
   })
 })

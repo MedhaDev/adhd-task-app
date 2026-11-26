@@ -9,6 +9,8 @@ import { useTimerContext } from '../timer/timerState'
 import type { Minutes } from '../timer/clock'
 import { AreaWords } from './AreaWords'
 import { MoveToToday } from './MoveToToday'
+import { StepList } from '../today/Steps'
+import { moveErrorMessage, moveToToday } from '../data/today'
 
 type Filter = Area | 'all'
 const FILTER_KEY = 'today.laterFilter'
@@ -44,6 +46,7 @@ export function LaterScreen() {
   const [draft, setDraft] = useState('')
   const [filter, setFilter] = useState<Filter>(readFilter)
   const [open, setOpen] = useState<Open>(null)
+  const [moveError, setMoveError] = useState<{ id: string; message: string } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   // On a laptop, N jumps to the add box (not shown on screen).
@@ -81,6 +84,18 @@ export function LaterScreen() {
   function startTimer(item: LaterItem, minutes: Minutes) {
     setOpen(null)
     timer.start({ taskId: item.id, taskTitle: item.title, stepId: null, stepBody: null }, minutes)
+  }
+
+  /** A task that already has steps goes straight to Today: no first-step question. */
+  async function moveWithSteps(item: LaterItem) {
+    setMoveError(null)
+    try {
+      await moveToToday(item.id, '')
+      setOpen(null)
+      later.dropMoved(item.id)
+    } catch (caught) {
+      setMoveError({ id: item.id, message: moveErrorMessage(caught) })
+    }
   }
 
   const visible = later.items.filter((item) => filter === 'all' || item.area === filter)
@@ -171,6 +186,10 @@ export function LaterScreen() {
               <TaskItem
                 key={item.id}
                 title={item.title}
+                hint={(() => {
+                  const left = item.steps.filter((st) => st.done_at === null).length
+                  return left > 0 ? `· ${left}` : undefined
+                })()}
                 open={isOpen && panel !== 'edit'}
                 onToggle={() => toggle(item.id, 'actions')}
                 editing={panel === 'edit'}
@@ -180,7 +199,11 @@ export function LaterScreen() {
                   saved
                     ? [
                         { symbol: '▶', label: 'Set timer', onClick: () => toggle(item.id, 'timer') },
-                        { symbol: '→', label: 'Move to Today', onClick: () => toggle(item.id, 'today') },
+                        {
+                          symbol: '→',
+                          label: 'Move to Today',
+                          onClick: () => (item.steps.length > 0 ? void moveWithSteps(item) : toggle(item.id, 'today')),
+                        },
                         { symbol: '✓', label: 'Mark done', onClick: () => void later.markDone(item.id) },
                         { symbol: <PencilIcon />, label: 'Rename', onClick: () => toggle(item.id, 'edit') },
                         { symbol: '×', label: 'Delete', onClick: () => later.remove(item.id) },
@@ -198,6 +221,14 @@ export function LaterScreen() {
                   </button>
                 }
               >
+                {panel === 'actions' && saved ? (
+                  <StepList
+                    steps={item.steps}
+                    onToggle={(st) => void later.toggleStep(item, st)}
+                    onAdd={(body) => later.addStepTo(item, body)}
+                  />
+                ) : null}
+                {moveError?.id === item.id ? <Alert>{moveError.message}</Alert> : null}
                 {panel === 'area' ? (
                   <AreaWords
                     value={item.area}

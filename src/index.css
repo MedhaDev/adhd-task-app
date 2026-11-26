@@ -861,3 +861,18 @@ button {
 .page:has(.timer) .wordmark {
   display: none;
 }
+
+/* A faint "· 3" after a closed task's name: things still to tick inside. */
+.task-hint {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.task-row .steps {
+  padding: 0 0 8px 2px;
+}
+
+/* Inside a task row, "+ step" needs no underline of its own (the row already has one). */
+.task-row .quiet-field {
+  border-bottom-color: transparent;
+}
