@@ -122,4 +122,20 @@ describe('JournalScreen', () => {
       expect(screen.getByText('pm thoughts')).not.toHaveClass('journal-mark')
     })
   })
+
+  describe('the week', () => {
+    it('starts on Monday at 4am', async () => {
+      const { journalWeekStart } = await import('../data/journal')
+      expect(journalWeekStart(new Date(2026, 10, 27, 10))).toBe('2026-11-23') // Friday → Monday
+      expect(journalWeekStart(new Date(2026, 10, 29, 23))).toBe('2026-11-23') // Sunday night
+      expect(journalWeekStart(new Date(2026, 10, 30, 3))).toBe('2026-11-23') // Monday 3am: still last week
+      expect(journalWeekStart(new Date(2026, 10, 30, 4))).toBe('2026-11-30') // Monday 4am: fresh week
+    })
+
+    it("lists this week's earlier pages under \"this week\"", async () => {
+      render(<JournalScreen />)
+      expect(await screen.findByRole('heading', { name: 'this week' })).toBeInTheDocument()
+      expect(api.fetchJournal).toHaveBeenCalled()
+    })
+  })
 })

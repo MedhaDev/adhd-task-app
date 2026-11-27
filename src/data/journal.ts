@@ -3,11 +3,21 @@ import { dayStart } from './today'
 
 export type JournalEntry = { day: string; body: string; updated_at?: string }
 
-/** The journal day as YYYY-MM-DD. Like Today, a new day starts at 4am. */
-export function journalDay(now: Date = new Date()): string {
-  const d = dayStart(now)
+function dayKey(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+/** The journal day as YYYY-MM-DD. Like Today, a new day starts at 4am. */
+export function journalDay(now: Date = new Date()): string {
+  return dayKey(dayStart(now))
+}
+
+/** Monday of this journal week, as YYYY-MM-DD. The week starts fresh on Monday at 4am. */
+export function journalWeekStart(now: Date = new Date()): string {
+  const d = dayStart(now)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return dayKey(d)
 }
 
 /** A new entry starts when you come back to the page after this long away. */
@@ -33,13 +43,16 @@ export function withTimeMark(before: string, after: string, lastTouched: number 
   return `${before.trimEnd()}\n\n${timeMark(now)}\n${added}`
 }
 
-/** Recent pages, newest first. Throws if the request fails. */
-export async function fetchJournal(limit = 60): Promise<JournalEntry[]> {
+/**
+ * This week's pages (Monday to today), newest first. Older weeks stay saved,
+ * they just aren't shown. Throws if the request fails.
+ */
+export async function fetchJournal(since: string = journalWeekStart()): Promise<JournalEntry[]> {
   const { data, error } = await supabase
     .from('journal_entries')
     .select('day, body, updated_at')
+    .gte('day', since)
     .order('day', { ascending: false })
-    .limit(limit)
   if (error) throw error
   return data
 }

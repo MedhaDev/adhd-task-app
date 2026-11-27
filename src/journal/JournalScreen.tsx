@@ -58,7 +58,7 @@ export function JournalScreen() {
 
       {journal.earlier.length > 0 ? (
         <div className="journal-earlier">
-          <h2 className="label">earlier</h2>
+          <h2 className="label">this week</h2>
           <ul className="task-list">
             {journal.earlier.map((page) => {
               const open = reading === page.day
