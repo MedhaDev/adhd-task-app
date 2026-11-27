@@ -1048,3 +1048,128 @@ a:active {
   font-size: 0.85rem;
   margin-top: 6px;
 }
+
+/* ---------- The pet: a small ink creature in the margin ---------- */
+.margin-pet {
+  position: fixed;
+  z-index: 5;
+  left: max(0px, calc((100vw - 600px) / 2));
+  bottom: env(safe-area-inset-bottom, 0px);
+  display: flex;
+  align-items: flex-end;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.pet-button {
+  pointer-events: auto;
+  background: none;
+  border: none;
+  padding: 8px 6px;
+  margin: 0;
+  color: inherit;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.pet-sprite {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+
+.pet-body {
+  position: relative;
+  display: inline-block;
+}
+
+.pet-wiggle {
+  display: inline-block;
+  animation: pet-wiggle 1.3s steps(1) infinite;
+}
+
+.pet-still {
+  display: inline-block;
+}
+
+.pet-hop {
+  animation: pet-hop 0.4s ease-out;
+}
+
+.pet-z {
+  position: absolute;
+  top: -0.6em;
+  right: -0.5em;
+  font-size: 0.7rem;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.pet-bubble {
+  pointer-events: auto;
+  margin: 0 0 14px;
+  max-width: min(240px, calc(100vw - 72px));
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--bg);
+  border: 1.5px solid var(--text);
+  border-radius: 4px;
+}
+
+@keyframes pet-wiggle {
+  0% {
+    transform: none;
+  }
+  50% {
+    transform: translateX(6%) scaleX(-1);
+  }
+}
+
+@keyframes pet-hop {
+  40% {
+    transform: translateY(-35%);
+  }
+}
+
+/* The iPad page: the same pet, big, on a little LCD screen (same colours in light and dark). */
+.buddy {
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-2);
+  border-radius: 16px;
+  background: #c7cfb2;
+  color: #2b3326;
+}
+
+.buddy-pet .pet-sprite {
+  width: min(55vw, 55vh, 320px);
+  height: min(55vw, 55vh, 320px);
+}
+
+.buddy .pet-z {
+  font-size: 2rem;
+  color: inherit;
+}
+
+.buddy-line {
+  margin: 0;
+  max-width: 28ch;
+  min-height: 3em;
+  text-align: center;
+  font-size: 1.15rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-wiggle,
+  .pet-hop {
+    animation: none;
+  }
+}

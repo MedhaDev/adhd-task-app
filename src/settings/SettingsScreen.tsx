@@ -3,6 +3,7 @@ import { SetPassword } from '../auth/SetPassword'
 import { Alert } from '../components/Alert'
 import { ExportButton, JournalExportButton } from '../components/ExportButton'
 import { supabase } from '../lib/supabase'
+import { routeHref } from '../lib/useRoute'
 
 /** The rarely used things, kept off Today and Later so they don't sit under your tasks. */
 export function SettingsScreen({ email }: { email: string }) {
@@ -17,6 +18,11 @@ export function SettingsScreen({ email }: { email: string }) {
   return (
     <section className="settings" aria-label="Settings">
       <ul className="task-list">
+        <li className="task-row">
+          <a className="link-button label" href={routeHref('buddy')}>
+            Buddy page, for the iPad
+          </a>
+        </li>
         <li className="task-row">
           <ExportButton />
         </li>
