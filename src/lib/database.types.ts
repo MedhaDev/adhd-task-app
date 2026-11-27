@@ -49,6 +49,33 @@ export type Database = {
           },
         ]
       }
+      journal_entries: {
+        Row: {
+          body: string
+          created_at: string
+          day: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          day: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          day?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       parked_thoughts: {
         Row: {
           body: string
@@ -133,6 +160,7 @@ export type Database = {
           id: string
           moved_to_today_at: string | null
           status: Database['public']['Enums']['task_status']
+          this_week: boolean
           title: string
           today_position: number | null
           updated_at: string
@@ -145,6 +173,7 @@ export type Database = {
           id?: string
           moved_to_today_at?: string | null
           status?: Database['public']['Enums']['task_status']
+          this_week?: boolean
           title: string
           today_position?: number | null
           updated_at?: string
@@ -157,6 +186,7 @@ export type Database = {
           id?: string
           moved_to_today_at?: string | null
           status?: Database['public']['Enums']['task_status']
+          this_week?: boolean
           title?: string
           today_position?: number | null
           updated_at?: string
@@ -230,7 +260,7 @@ export type Database = {
     Enums: {
       parked_resolution: 'kept' | 'deleted'
       task_area: 'work' | 'job_search' | 'personal' | 'fun'
-      task_status: 'later' | 'today' | 'done'
+      task_status: 'later' | 'today' | 'done' | 'goal'
       timer_kind: 'starter' | 'focus' | 'break'
       timer_outcome: 'kept_going' | 'stopped' | 'finished' | 'abandoned'
     }
@@ -249,7 +279,7 @@ export const Constants = {
     Enums: {
       parked_resolution: ['kept', 'deleted'],
       task_area: ['work', 'job_search', 'personal', 'fun'],
-      task_status: ['later', 'today', 'done'],
+      task_status: ['later', 'today', 'done', 'goal'],
       timer_kind: ['starter', 'focus', 'break'],
       timer_outcome: ['kept_going', 'stopped', 'finished', 'abandoned'],
     },
