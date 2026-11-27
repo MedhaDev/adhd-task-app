@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { SetPassword } from '../auth/SetPassword'
 import { Alert } from '../components/Alert'
-import { ExportButton } from '../components/ExportButton'
+import { ExportButton, JournalExportButton } from '../components/ExportButton'
 import { supabase } from '../lib/supabase'
 
 /** The rarely used things, kept off Today and Later so they don't sit under your tasks. */
@@ -19,6 +19,9 @@ export function SettingsScreen({ email }: { email: string }) {
       <ul className="task-list">
         <li className="task-row">
           <ExportButton />
+        </li>
+        <li className="task-row">
+          <JournalExportButton />
         </li>
         <li className="task-row">
           <SetPassword email={email} />
