@@ -683,31 +683,32 @@ button {
 .task-actions {
   display: flex;
   align-items: center;
-  gap: 4px 12px;
+  gap: 4px 20px;
   padding: 0 0 8px;
 }
 
-.symbol-button {
-  font-size: 1.15rem;
-  line-height: 1;
-  color: var(--text);
+.action-word {
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--muted);
   background: none;
   border: none;
-  min-width: 36px;
   min-height: 36px;
   padding: 0;
   cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 5px;
 }
 
-.task-trailing {
+.action-word:hover {
+  color: var(--text);
+}
+
+/* Delete sits apart, on the right, so it's hard to hit by accident. */
+.action-danger {
   margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.area-word {
-  font-size: 0.85rem;
+  color: var(--alert);
 }
 
 .rename-field {

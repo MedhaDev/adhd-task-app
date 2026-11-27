@@ -107,23 +107,19 @@ export function TodayScreen() {
               <div className="task-actions">
                 <button
                   type="button"
-                  className="symbol-button"
-                  aria-label="Mark done"
-                  title="Mark done"
+                  className="action-word"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => void today.finish(top)}
                 >
-                  {textSymbol('✓')}
+                  done
                 </button>
                 <button
                   type="button"
-                  className="symbol-button"
-                  aria-label="Back to Later"
-                  title="Back to Later"
+                  className="action-word"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => void today.backToLater(top)}
                 >
-                  {textSymbol('←')}
+                  later
                 </button>
               </div>
             ) : null}
@@ -153,10 +149,10 @@ export function TodayScreen() {
                   onClose={() => setOpen(null)}
                   onRename={(t) => void today.rename(task, t)}
                   actions={[
-                    { symbol: '▶', label: 'Set timer', onClick: () => toggle(task.id, 'timer') },
-                    { symbol: '↑', label: 'Do this first', onClick: () => void today.putFirst(task) },
-                    { symbol: '✓', label: 'Mark done', onClick: () => void today.finish(task) },
-                    { symbol: '←', label: 'Back to Later', onClick: () => void today.backToLater(task) },
+                    { word: 'timer', onClick: () => toggle(task.id, 'timer') },
+                    { word: 'first', onClick: () => void today.putFirst(task) },
+                    { word: 'done', onClick: () => void today.finish(task) },
+                    { word: 'later', onClick: () => void today.backToLater(task) },
                   ]}
                 >
                   {is(task.id, 'timer') ? <SetTimer taskTitle={task.title} onStart={(m) => startTimer(task, m)} /> : null}

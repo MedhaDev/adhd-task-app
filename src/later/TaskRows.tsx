@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Alert } from '../components/Alert'
 import { TaskItem, type TaskAction } from '../components/TaskItem'
-import { AREA_LABELS, AREA_WORDS } from '../data/areas'
 import { moveErrorMessage, moveToToday } from '../data/today'
 import type { TaskList } from '../data/tasks'
 import type { LaterItem, useLaterTasks } from '../data/useLaterTasks'
@@ -10,10 +9,9 @@ import { useTimerContext } from '../timer/timerState'
 import type { Minutes } from '../timer/clock'
 import { StepList } from '../today/Steps'
 import { pick, pickFor } from '../lib/lines'
-import { AreaWords } from './AreaWords'
 import { MoveToToday } from './MoveToToday'
 
-type Panel = 'actions' | 'area' | 'timer' | 'today'
+type Panel = 'actions' | 'timer' | 'today'
 type Open = { id: string; panel: Panel } | null
 
 type Props = {
@@ -25,7 +23,8 @@ type Props = {
 
 /**
  * A list of tasks you tap open: the name becomes editable, with one line of
- * symbols and the task's steps underneath. Used by Later and by the Plan page.
+ * words and the task's steps underneath. Used by Later and by the Plan page.
+ * Plan items (goals, this week) only get done and delete: they stay plans.
  */
 export function TaskRows({ tasks, items, list }: Props) {
   const { timer } = useTimerContext()
@@ -40,7 +39,7 @@ export function TaskRows({ tasks, items, list }: Props) {
     return () => window.clearTimeout(id)
   }, [cheer])
 
-  /** Switch a task's extra box (timer, area, Today); tapping it again goes back to its list. */
+  /** Switch a task's extra box (timer, Today); tapping it again goes back to its list. */
   function toggle(id: string, panel: Panel) {
     setOpen((current) => (current?.id === id && current.panel === panel ? { id, panel: 'actions' } : { id, panel }))
   }
@@ -71,55 +70,24 @@ export function TaskRows({ tasks, items, list }: Props) {
 
   function actionsFor(item: LaterItem): TaskAction[] {
     if (item.save !== 'saved') return []
-    const finish = {
-      symbol: '✓',
-      label: 'Mark done',
+    const done = {
+      word: 'done',
       onClick: closeThen(() => {
         if (list === 'goal') setCheer(pick('goalDone'))
         void tasks.markDone(item.id)
       }),
     }
-    const remove = { symbol: '×', label: 'Delete', onClick: closeThen(() => tasks.remove(item.id)) }
-    if (list === 'goal') return [finish, remove]
+    const remove = { word: 'delete', danger: true, onClick: closeThen(() => tasks.remove(item.id)) }
+    if (list !== 'later') return [done, remove]
     return [
-      { symbol: '▶', label: 'Set timer', onClick: () => toggle(item.id, 'timer') },
+      { word: 'timer', onClick: () => toggle(item.id, 'timer') },
       {
-        symbol: '→',
-        label: 'Move to Today',
+        word: 'today',
         onClick: () => (item.steps.length > 0 ? void moveWithSteps(item) : toggle(item.id, 'today')),
       },
-      finish,
+      done,
       remove,
     ]
-  }
-
-  function trailingFor(item: LaterItem) {
-    if (list === 'goal') return undefined
-    return (
-      <>
-        <button
-          type="button"
-          className="word-button area-word"
-          aria-label={`Area: ${item.area ? AREA_LABELS[item.area] : 'none'}. Change`}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => toggle(item.id, 'area')}
-        >
-          {item.area ? AREA_WORDS[item.area] : 'no area'}
-        </button>
-        {item.save === 'saved' ? (
-          <button
-            type="button"
-            className="word-button area-word"
-            aria-label="This week"
-            aria-pressed={list === 'week'}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={closeThen(() => void tasks.setWeek(item.id, list !== 'week'))}
-          >
-            week
-          </button>
-        ) : null}
-      </>
-    )
   }
 
   return (
@@ -171,7 +139,6 @@ export function TaskRows({ tasks, items, list }: Props) {
                 onClose={() => setOpen(null)}
                 onRename={(t) => void tasks.rename(item.id, t)}
                 actions={actionsFor(item)}
-                trailing={trailingFor(item)}
               >
                 {panel === 'actions' && item.save === 'saved' ? (
                   <StepList
@@ -182,15 +149,6 @@ export function TaskRows({ tasks, items, list }: Props) {
                   />
                 ) : null}
                 {moveError?.id === item.id ? <Alert>{moveError.message}</Alert> : null}
-                {panel === 'area' ? (
-                  <AreaWords
-                    value={item.area}
-                    onPick={(area) => {
-                      void tasks.setArea(item.id, area)
-                      setOpen(null)
-                    }}
-                  />
-                ) : null}
                 {panel === 'timer' ? <SetTimer taskTitle={item.title} onStart={(m) => startTimer(item, m)} /> : null}
                 {panel === 'today' ? (
                   <MoveToToday

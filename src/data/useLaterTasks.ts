@@ -6,9 +6,7 @@ import {
   deleteTask,
   fetchTasks,
   insertTask,
-  updateTaskArea,
   updateTaskTitle,
-  updateTaskWeek,
   type Task,
   type TaskList,
 } from './tasks'
@@ -111,28 +109,6 @@ export function useLaterTasks(list: TaskList = 'later') {
     [save],
   )
 
-  const setArea = useCallback(
-    async (id: string, area: Area | null) => {
-      const before = items.find((i) => i.id === id)
-      if (!before) return
-      setActionError(null)
-      patch(id, { area })
-      if (before.save !== 'saved') {
-        // Not in the database yet: update the copy waiting on this device.
-        const pending = outbox.list().find((p) => p.id === id)
-        if (pending) outbox.add({ ...pending, area })
-        return
-      }
-      try {
-        await updateTaskArea(id, area)
-      } catch {
-        patch(id, { area: before.area })
-        setActionError(`Couldn't change the area of "${before.title}". Try again.`)
-      }
-    },
-    [items, patch],
-  )
-
   /** Rename a task. Unsaved tasks are renamed in the copy waiting on this device. */
   const rename = useCallback(
     async (id: string, title: string): Promise<boolean> => {
@@ -228,23 +204,6 @@ export function useLaterTasks(list: TaskList = 'later') {
     [patchSteps],
   )
 
-  /** Move a task onto this week's list, or back to Later. It leaves the list you're looking at. */
-  const setWeek = useCallback(
-    async (id: string, thisWeek: boolean) => {
-      const item = items.find((i) => i.id === id)
-      if (!item || item.save !== 'saved') return
-      setActionError(null)
-      setItems((list) => list.filter((i) => i.id !== id))
-      try {
-        await updateTaskWeek(id, thisWeek)
-      } catch {
-        setItems((list) => [item, ...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
-        setActionError(`Couldn't move "${item.title}". It's still here; try again.`)
-      }
-    },
-    [items],
-  )
-
   /** Tick a task off straight from Later; it shows up in Done today. */
   const markDone = useCallback(
     async (id: string) => {
@@ -311,10 +270,8 @@ export function useLaterTasks(list: TaskList = 'later') {
     reload: load,
     add,
     retry,
-    setArea,
     rename,
     markDone,
-    setWeek,
     toggleStep,
     addStepTo,
     editStep,

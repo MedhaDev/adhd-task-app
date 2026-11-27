@@ -5,9 +5,7 @@ import { outbox } from '../data/outbox'
 const api = vi.hoisted(() => ({
   fetchTasks: vi.fn(),
   insertTask: vi.fn(),
-  updateTaskArea: vi.fn(),
   updateTaskTitle: vi.fn(),
-  updateTaskWeek: vi.fn(),
   deleteTask: vi.fn(),
 }))
 vi.mock('../data/tasks', () => api)
@@ -84,9 +82,7 @@ beforeEach(() => {
   api.fetchTasks.mockResolvedValue(saved)
   api.insertTask.mockResolvedValue(undefined)
   api.deleteTask.mockResolvedValue(undefined)
-  api.updateTaskArea.mockResolvedValue(undefined)
   api.updateTaskTitle.mockResolvedValue(undefined)
-  api.updateTaskWeek.mockResolvedValue(undefined)
   todayApi.moveToToday.mockResolvedValue(undefined)
   todayApi.finishTask.mockResolvedValue(undefined)
   todayApi.setStepDone.mockResolvedValue(undefined)
@@ -106,7 +102,7 @@ describe('LaterScreen', () => {
     renderLater()
     expect(await screen.findByText('Clean survey data')).toBeInTheDocument()
     expect(screen.getByText('Do laundry')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Mark done' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'done' })).not.toBeInTheDocument()
     expect(screen.queryByText(/\b\d+\s+(tasks?|items?)\b/i)).not.toBeInTheDocument()
   })
 
@@ -141,15 +137,6 @@ describe('LaterScreen', () => {
       expect(screen.queryByText('Clean survey data')).not.toBeInTheDocument()
       expect(screen.getByText('Do laundry')).toBeInTheDocument()
     })
-
-    it('changes a task\'s area with plain words', async () => {
-      renderLater()
-      await screen.findByText('Do laundry')
-      openTask('Do laundry')
-      fireEvent.click(screen.getByRole('button', { name: /area: personal\. change/i }))
-      fireEvent.click(within(screen.getByRole('group', { name: /choose an area/i })).getByRole('button', { name: 'fun' }))
-      await waitFor(() => expect(api.updateTaskArea).toHaveBeenCalledWith('t2', 'fun'))
-    })
   })
 
   it('renames a task by tapping its name and typing', async () => {
@@ -180,7 +167,7 @@ describe('LaterScreen', () => {
     renderLater()
     await screen.findByText('Do laundry')
     openTask('Do laundry')
-    fireEvent.click(screen.getByRole('button', { name: 'Mark done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'done' }))
     expect(screen.queryByText('Do laundry')).not.toBeInTheDocument()
     await waitFor(() => expect(todayApi.finishTask).toHaveBeenCalledWith('t2'))
   })
@@ -190,7 +177,7 @@ describe('LaterScreen', () => {
     renderLater()
     await screen.findByText('Do laundry')
     openTask('Do laundry')
-    fireEvent.click(screen.getByRole('button', { name: 'Mark done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'done' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't mark "do laundry" done/i)
     expect(screen.getByText('Do laundry')).toBeInTheDocument()
   })
@@ -199,7 +186,7 @@ describe('LaterScreen', () => {
     renderLater()
     await screen.findByText('Do laundry')
     openTask('Do laundry')
-    fireEvent.click(screen.getByRole('button', { name: 'Set timer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'timer' }))
     fireEvent.click(screen.getByRole('button', { name: '15' }))
     fireEvent.click(screen.getByRole('button', { name: /start/i }))
     expect(screen.getByRole('timer')).toHaveTextContent('15:00')
@@ -210,7 +197,7 @@ describe('LaterScreen', () => {
     renderLater()
     await screen.findByText('Do laundry')
     openTask('Do laundry')
-    fireEvent.click(screen.getByRole('button', { name: 'Move to Today' }))
+    fireEvent.click(screen.getByRole('button', { name: 'today' }))
     fireEvent.click(screen.getByRole('button', { name: /move "do laundry" to today/i }))
     await waitFor(() => expect(todayApi.moveToToday).toHaveBeenCalledWith('t2', ''))
     await waitFor(() => expect(screen.queryByText('Do laundry')).not.toBeInTheDocument())
@@ -220,7 +207,7 @@ describe('LaterScreen', () => {
     renderLater()
     await screen.findByText('Do laundry')
     openTask('Do laundry')
-    fireEvent.click(screen.getByRole('button', { name: 'Move to Today' }))
+    fireEvent.click(screen.getByRole('button', { name: 'today' }))
     const input = screen.getByRole('textbox', { name: /first step for "do laundry"/i })
     fireEvent.change(input, { target: { value: 'carry the basket' } })
     fireEvent.submit(input)
@@ -232,7 +219,7 @@ describe('LaterScreen', () => {
     renderLater()
     await screen.findByText('Do laundry')
     openTask('Do laundry')
-    fireEvent.click(screen.getByRole('button', { name: 'Move to Today' }))
+    fireEvent.click(screen.getByRole('button', { name: 'today' }))
     fireEvent.click(screen.getByRole('button', { name: /move "do laundry" to today/i }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/the limit is three/i)
     expect(screen.getByDisplayValue('Do laundry')).toBeInTheDocument()
@@ -274,7 +261,7 @@ describe('LaterScreen', () => {
     renderLater()
     await screen.findByText('Do laundry')
     openTask('Do laundry')
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(screen.getByRole('button', { name: 'delete' }))
     expect(screen.queryByText('Do laundry')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /undo/i }))
     expect(screen.getByText('Do laundry')).toBeInTheDocument()
@@ -286,7 +273,7 @@ describe('LaterScreen', () => {
     await screen.findByText('Do laundry')
     openTask('Do laundry')
     vi.useFakeTimers()
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(screen.getByRole('button', { name: 'delete' }))
     await act(async () => {
       vi.advanceTimersByTime(5000)
     })
@@ -354,7 +341,7 @@ describe('LaterScreen', () => {
       renderLater()
       await screen.findByText('Buy running gear')
       openTask('Buy running gear · 2')
-      fireEvent.click(screen.getByRole('button', { name: 'Move to Today' }))
+      fireEvent.click(screen.getByRole('button', { name: 'today' }))
       expect(screen.queryByRole('textbox', { name: /first step/i })).not.toBeInTheDocument()
       await waitFor(() => expect(todayApi.moveToToday).toHaveBeenCalledWith('t4', ''))
       await waitFor(() => expect(screen.queryByText('Buy running gear')).not.toBeInTheDocument())
@@ -365,7 +352,7 @@ describe('LaterScreen', () => {
       renderLater()
       await screen.findByText('Buy running gear')
       openTask('Buy running gear · 2')
-      fireEvent.click(screen.getByRole('button', { name: 'Move to Today' }))
+      fireEvent.click(screen.getByRole('button', { name: 'today' }))
       expect(await screen.findByRole('alert')).toHaveTextContent(/the limit is three/i)
     })
   })
@@ -416,25 +403,14 @@ describe('LaterScreen', () => {
       expect(api.fetchTasks).toHaveBeenCalledWith('later')
     })
 
-    it('the word "week" sends a task to the Plan page', async () => {
+    it('an open task has plain words, and no area or week buttons to hit by accident', async () => {
       renderLater()
       await screen.findByText('Clean survey data')
       openTask('Clean survey data')
-      const week = screen.getByRole('button', { name: 'This week' })
-      expect(week).toHaveAttribute('aria-pressed', 'false')
-      fireEvent.click(week)
-      await waitFor(() => expect(screen.queryByText('Clean survey data')).not.toBeInTheDocument())
-      expect(api.updateTaskWeek).toHaveBeenCalledWith('t1', true)
-    })
-
-    it('puts it back and says so if that fails', async () => {
-      api.updateTaskWeek.mockRejectedValue(new TypeError('Failed to fetch'))
-      renderLater()
-      await screen.findByText('Clean survey data')
-      openTask('Clean survey data')
-      fireEvent.click(screen.getByRole('button', { name: 'This week' }))
-      expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't move "clean survey data"/i)
-      expect(screen.getByText('Clean survey data')).toBeInTheDocument()
+      for (const word of ['timer', 'today', 'done', 'delete'])
+        expect(screen.getByRole('button', { name: word })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'week' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /area/i })).not.toBeInTheDocument()
     })
   })
 })

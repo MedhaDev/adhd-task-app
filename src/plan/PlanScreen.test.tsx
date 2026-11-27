@@ -6,9 +6,7 @@ import { LINES } from '../lib/lines'
 const api = vi.hoisted(() => ({
   fetchTasks: vi.fn(),
   insertTask: vi.fn(),
-  updateTaskArea: vi.fn(),
   updateTaskTitle: vi.fn(),
-  updateTaskWeek: vi.fn(),
   deleteTask: vi.fn(),
 }))
 vi.mock('../data/tasks', () => api)
@@ -74,7 +72,6 @@ beforeEach(() => {
   Object.values(api).forEach((fn) => fn.mockReset())
   api.fetchTasks.mockImplementation(async (list: string) => (list === 'goal' ? goals : list === 'week' ? week : []))
   api.insertTask.mockResolvedValue(undefined)
-  api.updateTaskWeek.mockResolvedValue(undefined)
   todayApi.finishTask.mockResolvedValue(undefined)
   todayApi.addStep.mockResolvedValue(undefined)
 })
@@ -108,14 +105,16 @@ describe('PlanScreen', () => {
     )
   })
 
-  it('goals only offer done and delete: no timer, no Today, no area', async () => {
+  it('goals and this week only offer done and delete: plans stay plans', async () => {
     renderPlan()
-    fireEvent.click(await screen.findByRole('button', { name: /get 1 interview/i }))
-    expect(screen.getByRole('button', { name: 'Mark done' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Set timer' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Move to Today' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^area/i })).not.toBeInTheDocument()
+    for (const name of [/get 1 interview/i, /update the resume/i]) {
+      fireEvent.click(await screen.findByRole('button', { name }))
+      expect(screen.getByRole('button', { name: 'done' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'delete' })).toBeInTheDocument()
+      for (const gone of ['timer', 'today', 'week', 'later'])
+        expect(screen.queryByRole('button', { name: gone })).not.toBeInTheDocument()
+      fireEvent.keyDown(screen.getByRole('textbox', { name: /^edit/i }), { key: 'Escape' })
+    }
   })
 
   it('adds a goal and a task for this week to the right lists', async () => {
@@ -132,20 +131,10 @@ describe('PlanScreen', () => {
   it('finishing a goal gets a line, not a lecture', async () => {
     renderPlan()
     fireEvent.click(await screen.findByRole('button', { name: /get 1 interview/i }))
-    fireEvent.click(screen.getByRole('button', { name: 'Mark done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'done' }))
     const cheer = await screen.findByRole('status')
     expect(LINES.goalDone as readonly string[]).toContain(cheer.textContent)
     await waitFor(() => expect(todayApi.finishTask).toHaveBeenCalledWith('goal1'))
-  })
-
-  it('tapping "week" on a week task sends it back to Later', async () => {
-    renderPlan()
-    fireEvent.click(await screen.findByRole('button', { name: 'Update the resume' }))
-    const word = screen.getByRole('button', { name: 'This week' })
-    expect(word).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(word)
-    await waitFor(() => expect(screen.queryByText('Update the resume')).not.toBeInTheDocument())
-    expect(api.updateTaskWeek).toHaveBeenCalledWith('w1', false)
   })
 
   it('says something rude but harmless when there are no goals', async () => {

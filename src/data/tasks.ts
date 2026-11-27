@@ -40,11 +40,6 @@ export async function insertTask(task: {
   if (error && error.code !== '23505') throw error
 }
 
-export async function updateTaskArea(id: string, area: Area | null): Promise<void> {
-  const { error } = await supabase.from('tasks').update({ area }).eq('id', id)
-  if (error) throw error
-}
-
 export async function deleteTask(id: string): Promise<void> {
   const { error } = await supabase.from('tasks').delete().eq('id', id)
   if (error) throw error
@@ -52,11 +47,5 @@ export async function deleteTask(id: string): Promise<void> {
 
 export async function updateTaskTitle(id: string, title: string): Promise<void> {
   const { error } = await supabase.from('tasks').update({ title }).eq('id', id)
-  if (error) throw error
-}
-
-/** Put a Later task on this week's list (or take it off again). */
-export async function updateTaskWeek(id: string, thisWeek: boolean): Promise<void> {
-  const { error } = await supabase.from('tasks').update({ this_week: thisWeek }).eq('id', id)
   if (error) throw error
 }

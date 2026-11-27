@@ -81,10 +81,10 @@ describe('TodayScreen', () => {
   it('shows only names until you tap a task', async () => {
     renderToday()
     await screen.findByText('Clean survey data')
-    expect(screen.queryByRole('button', { name: 'Mark done' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'done' })).not.toBeInTheDocument()
     openTask(/^clean survey data$/i)
-    expect(screen.getByRole('button', { name: 'Mark done' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Set timer' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'done' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'timer' })).toBeInTheDocument()
   })
 
   it('resets yesterday before loading', async () => {
@@ -102,7 +102,7 @@ describe('TodayScreen', () => {
     renderToday()
     await screen.findByText('Clean survey data')
     openTask(/apply to 1 data analyst role/i)
-    fireEvent.click(screen.getByRole('button', { name: 'Mark done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'done' }))
     await waitFor(() => expect(api.finishTask).toHaveBeenCalledWith('a'))
   })
 
@@ -110,7 +110,7 @@ describe('TodayScreen', () => {
     renderToday()
     await screen.findByText('Clean survey data')
     openTask(/^clean survey data$/i)
-    fireEvent.click(screen.getByRole('button', { name: 'Do this first' }))
+    fireEvent.click(screen.getByRole('button', { name: 'first' }))
     await waitFor(() => expect(api.startHere).toHaveBeenCalledWith('b'))
   })
 
@@ -119,7 +119,7 @@ describe('TodayScreen', () => {
     renderToday()
     await screen.findByText('Clean survey data')
     openTask(/apply to 1 data analyst role/i)
-    fireEvent.click(screen.getByRole('button', { name: 'Mark done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'done' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't mark/i)
   })
 
