@@ -1034,7 +1034,17 @@ a:active {
 
 .journal-read {
   margin: 0 0 12px;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.6;
+}
+
+.journal-read p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.journal-read .journal-mark {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-top: 6px;
 }

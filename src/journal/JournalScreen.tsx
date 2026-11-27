@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Alert } from '../components/Alert'
+import { isTimeMark } from '../data/journal'
 import { useJournal } from '../data/useJournal'
 import { pickFor } from '../lib/lines'
 
@@ -73,7 +74,19 @@ export function JournalScreen() {
                     <span className="journal-date">{dayLabel(page.day)}</span>
                     {open ? null : <span className="task-hint"> · {firstLine}</span>}
                   </button>
-                  {open ? <p className="journal-read">{page.body}</p> : null}
+                  {open ? (
+                    <div className="journal-read">
+                      {page.body.split('\n').map((line, i) =>
+                        isTimeMark(line) ? (
+                          <p key={i} className="journal-mark">
+                            {line}
+                          </p>
+                        ) : (
+                          <p key={i}>{line || '\u00A0'}</p>
+                        ),
+                      )}
+                    </div>
+                  ) : null}
                 </li>
               )
             })}

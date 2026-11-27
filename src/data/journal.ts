@@ -1,7 +1,7 @@
 import { supabase } from '../lib/supabase'
 import { dayStart } from './today'
 
-export type JournalEntry = { day: string; body: string }
+export type JournalEntry = { day: string; body: string; updated_at?: string }
 
 /** The journal day as YYYY-MM-DD. Like Today, a new day starts at 4am. */
 export function journalDay(now: Date = new Date()): string {
@@ -10,11 +10,34 @@ export function journalDay(now: Date = new Date()): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+/** A new entry starts when you come back to the page after this long away. */
+export const ENTRY_GAP_MS = 60 * 60 * 1000
+
+/** The quiet line that starts a new entry, like "— 3:40 pm". */
+export function timeMark(at: Date): string {
+  const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(at)
+  return `— ${time.toLowerCase().replace(/\s/g, ' ')}`
+}
+
+export const isTimeMark = (line: string) => /^— \d{1,2}:\d{2} [ap]m$/.test(line.trim())
+
+/**
+ * If you come back after a while and carry on writing at the end of the page,
+ * your new words start under a time mark, so separate entries stay separate.
+ * Edits in the middle of the page never get a mark.
+ */
+export function withTimeMark(before: string, after: string, lastTouched: number | null, now: Date): string {
+  if (lastTouched === null || now.getTime() - lastTouched < ENTRY_GAP_MS) return after
+  if (!before.trim() || after.length <= before.length || !after.startsWith(before)) return after
+  const added = after.slice(before.length).replace(/^\s+/, '')
+  return `${before.trimEnd()}\n\n${timeMark(now)}\n${added}`
+}
+
 /** Recent pages, newest first. Throws if the request fails. */
 export async function fetchJournal(limit = 60): Promise<JournalEntry[]> {
   const { data, error } = await supabase
     .from('journal_entries')
-    .select('day, body')
+    .select('day, body, updated_at')
     .order('day', { ascending: false })
     .limit(limit)
   if (error) throw error

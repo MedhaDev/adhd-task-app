@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { fetchJournal, journalDay, journalDrafts, saveJournal, type JournalEntry } from './journal'
+import { fetchJournal, journalDay, journalDrafts, saveJournal, withTimeMark, type JournalEntry } from './journal'
 
 export type JournalSave = 'saved' | 'saving' | 'failed'
 
@@ -18,6 +18,8 @@ export function useJournal() {
   const lastSaved = useRef('')
   // Until the saved page has loaded, saving could overwrite it, so words only wait on the device.
   const loaded = useRef(false)
+  // When the page was last written to, here or on another device: a long gap starts a new entry.
+  const lastTouched = useRef<number | null>(null)
 
   const flush = useCallback(async () => {
     if (timer.current !== null) window.clearTimeout(timer.current)
@@ -47,7 +49,9 @@ export function useJournal() {
     const draft = journalDrafts.read(day)
     try {
       const pages = await fetchJournal()
-      const saved = pages.find((p) => p.day === day)?.body ?? ''
+      const page = pages.find((p) => p.day === day)
+      const saved = page?.body ?? ''
+      lastTouched.current = page?.updated_at ? Date.parse(page.updated_at) : null
       const offline = draft !== null && journalDrafts.wasOffline(day)
       const merged = offline && saved.trim() !== '' && !draft.startsWith(saved) ? `${saved}\n\n${draft}` : draft
       loaded.current = true
@@ -86,7 +90,10 @@ export function useJournal() {
   }, [flush])
 
   const write = useCallback(
-    (text: string) => {
+    (typed: string) => {
+      const now = new Date()
+      const text = withTimeMark(latest.current, typed, lastTouched.current, now)
+      lastTouched.current = now.getTime()
       latest.current = text
       setBody(text)
       journalDrafts.write(day, text)

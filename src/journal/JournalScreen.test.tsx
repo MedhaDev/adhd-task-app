@@ -81,6 +81,45 @@ describe('JournalScreen', () => {
     expect(day).toHaveTextContent('finally ran today')
     expect(day).not.toHaveTextContent('felt good')
     fireEvent.click(day)
-    expect(screen.getByText(/finally ran today\s+felt good/)).toBeInTheDocument()
+    expect(screen.getByText('felt good')).toBeInTheDocument()
+  })
+
+  describe('time marks', () => {
+    const hoursAgo = (h: number) => new Date(Date.now() - h * 60 * 60 * 1000).toISOString()
+
+    it('coming back after an hour starts a new entry under a time mark', async () => {
+      api.fetchJournal.mockResolvedValue([{ day: today, body: 'morning: tired', updated_at: hoursAgo(3) }])
+      render(<JournalScreen />)
+      await waitFor(() => expect(page()).toHaveValue('morning: tired'))
+      fireEvent.change(page(), { target: { value: 'morning: tired\ne' } })
+      expect((page() as HTMLTextAreaElement).value).toMatch(/^morning: tired\n\n— \d{1,2}:\d{2} [ap]m\ne$/)
+      fireEvent.change(page(), { target: { value: `${(page() as HTMLTextAreaElement).value}vening: better` } })
+      expect((page() as HTMLTextAreaElement).value).toMatch(/\nevening: better$/)
+      expect((page() as HTMLTextAreaElement).value.match(/— /g)).toHaveLength(1)
+    })
+
+    it('no mark while you keep writing in one sitting', async () => {
+      api.fetchJournal.mockResolvedValue([{ day: today, body: 'just now', updated_at: hoursAgo(0.2) }])
+      render(<JournalScreen />)
+      await waitFor(() => expect(page()).toHaveValue('just now'))
+      fireEvent.change(page(), { target: { value: 'just now, more' } })
+      expect(page()).toHaveValue('just now, more')
+    })
+
+    it('no mark on an empty page, or when fixing words in the middle', async () => {
+      api.fetchJournal.mockResolvedValue([{ day: today, body: 'teh middle', updated_at: hoursAgo(5) }])
+      render(<JournalScreen />)
+      await waitFor(() => expect(page()).toHaveValue('teh middle'))
+      fireEvent.change(page(), { target: { value: 'the middle' } })
+      expect(page()).toHaveValue('the middle')
+    })
+
+    it('shows marks faintly when rereading an earlier day', async () => {
+      api.fetchJournal.mockResolvedValue([{ day: '2026-11-25', body: 'am thoughts\n\n— 9:15 pm\npm thoughts' }])
+      render(<JournalScreen />)
+      fireEvent.click(await screen.findByRole('button', { name: /wed 25 nov/i }))
+      expect(screen.getByText('— 9:15 pm')).toHaveClass('journal-mark')
+      expect(screen.getByText('pm thoughts')).not.toHaveClass('journal-mark')
+    })
   })
 })
