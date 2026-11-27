@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { outbox } from '../data/outbox'
 
 const api = vi.hoisted(() => ({
-  fetchLaterTasks: vi.fn(),
+  fetchTasks: vi.fn(),
   insertTask: vi.fn(),
   updateTaskArea: vi.fn(),
   updateTaskTitle: vi.fn(),
+  updateTaskWeek: vi.fn(),
   deleteTask: vi.fn(),
 }))
 vi.mock('../data/tasks', () => api)
@@ -80,11 +81,12 @@ function openTask(title: string) {
 beforeEach(() => {
   Object.values(api).forEach((fn) => fn.mockReset())
   Object.values(todayApi).forEach((fn) => fn.mockReset())
-  api.fetchLaterTasks.mockResolvedValue(saved)
+  api.fetchTasks.mockResolvedValue(saved)
   api.insertTask.mockResolvedValue(undefined)
   api.deleteTask.mockResolvedValue(undefined)
   api.updateTaskArea.mockResolvedValue(undefined)
   api.updateTaskTitle.mockResolvedValue(undefined)
+  api.updateTaskWeek.mockResolvedValue(undefined)
   todayApi.moveToToday.mockResolvedValue(undefined)
   todayApi.finishTask.mockResolvedValue(undefined)
   todayApi.setStepDone.mockResolvedValue(undefined)
@@ -232,7 +234,7 @@ describe('LaterScreen', () => {
     openTask('Do laundry')
     fireEvent.click(screen.getByRole('button', { name: 'Move to Today' }))
     fireEvent.click(screen.getByRole('button', { name: /move "do laundry" to today/i }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/today already has 3/i)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/the limit is three/i)
     expect(screen.getByDisplayValue('Do laundry')).toBeInTheDocument()
   })
 
@@ -257,11 +259,11 @@ describe('LaterScreen', () => {
     outbox.add({ id: 'left', title: 'Left over', area: null, createdAt: '2026-11-18T11:00:00Z' })
     renderLater()
     expect(await screen.findByText('Left over')).toBeInTheDocument()
-    await waitFor(() => expect(api.insertTask).toHaveBeenCalledWith({ id: 'left', title: 'Left over', area: null }))
+    await waitFor(() => expect(api.insertTask).toHaveBeenCalledWith({ id: 'left', title: 'Left over', area: null, list: 'later' }))
   })
 
   it('shows tasks waiting on the device even when loading fails', async () => {
-    api.fetchLaterTasks.mockRejectedValue(new TypeError('Failed to fetch'))
+    api.fetchTasks.mockRejectedValue(new TypeError('Failed to fetch'))
     outbox.add({ id: 'w', title: 'Waiting task', area: null, createdAt: '2026-11-18T11:00:00Z' })
     renderLater()
     expect(await screen.findByText(/couldn't load later/i)).toBeInTheDocument()
@@ -364,7 +366,7 @@ describe('LaterScreen', () => {
       await screen.findByText('Buy running gear')
       openTask('Buy running gear · 2')
       fireEvent.click(screen.getByRole('button', { name: 'Move to Today' }))
-      expect(await screen.findByRole('alert')).toHaveTextContent(/today already has 3/i)
+      expect(await screen.findByRole('alert')).toHaveTextContent(/the limit is three/i)
     })
   })
 
@@ -404,6 +406,35 @@ describe('LaterScreen', () => {
       fireEvent.keyDown(input, { key: 'Enter' })
       expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't remove "leggings"/i)
       expect(screen.getByRole('checkbox', { name: 'leggings' })).toBeInTheDocument()
+    })
+  })
+
+  describe('this week', () => {
+    it('loads only Later tasks that are not on this week', async () => {
+      renderLater()
+      await screen.findByText('Clean survey data')
+      expect(api.fetchTasks).toHaveBeenCalledWith('later')
+    })
+
+    it('the word "week" sends a task to the Plan page', async () => {
+      renderLater()
+      await screen.findByText('Clean survey data')
+      openTask('Clean survey data')
+      const week = screen.getByRole('button', { name: 'This week' })
+      expect(week).toHaveAttribute('aria-pressed', 'false')
+      fireEvent.click(week)
+      await waitFor(() => expect(screen.queryByText('Clean survey data')).not.toBeInTheDocument())
+      expect(api.updateTaskWeek).toHaveBeenCalledWith('t1', true)
+    })
+
+    it('puts it back and says so if that fails', async () => {
+      api.updateTaskWeek.mockRejectedValue(new TypeError('Failed to fetch'))
+      renderLater()
+      await screen.findByText('Clean survey data')
+      openTask('Clean survey data')
+      fireEvent.click(screen.getByRole('button', { name: 'This week' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't move "clean survey data"/i)
+      expect(screen.getByText('Clean survey data')).toBeInTheDocument()
     })
   })
 })

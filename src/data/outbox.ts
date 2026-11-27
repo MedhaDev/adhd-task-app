@@ -1,11 +1,12 @@
 import type { Area } from './areas'
+import type { TaskList } from './tasks'
 
 /**
  * New tasks wait here on the device until the database confirms them.
  * If a save fails, or the tab closes mid-save, the task is still here and is
  * retried next time, so a task is never silently lost.
  */
-export type PendingTask = { id: string; title: string; area: Area | null; createdAt: string }
+export type PendingTask = { id: string; title: string; area: Area | null; createdAt: string; list?: TaskList }
 
 const KEY = 'today.outbox'
 let memoryFallback: PendingTask[] = []

@@ -2,7 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Area } from './areas'
 import { outbox, type PendingTask } from './outbox'
 import { addStep, deleteStep, finishTask, setStepDone, updateStepBody, type Step } from './today'
-import { deleteTask, fetchLaterTasks, insertTask, updateTaskArea, updateTaskTitle, type Task } from './tasks'
+import {
+  deleteTask,
+  fetchTasks,
+  insertTask,
+  updateTaskArea,
+  updateTaskTitle,
+  updateTaskWeek,
+  type Task,
+  type TaskList,
+} from './tasks'
 
 export type SaveState = 'saved' | 'saving' | 'failed'
 export type LaterItem = {
@@ -28,7 +37,11 @@ function newId(): string {
   return crypto.randomUUID()
 }
 
-export function useLaterTasks() {
+/** Pending tasks made before lists existed belong to Later. */
+const listOf = (p: PendingTask): TaskList => p.list ?? 'later'
+
+/** One list of tasks (Later, this week, or goals), saved safely: see outbox.ts. */
+export function useLaterTasks(list: TaskList = 'later') {
   const [items, setItems] = useState<LaterItem[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
@@ -44,7 +57,7 @@ export function useLaterTasks() {
     async (pending: PendingTask) => {
       patch(pending.id, { save: 'saving' })
       try {
-        await insertTask({ id: pending.id, title: pending.title, area: pending.area })
+        await insertTask({ id: pending.id, title: pending.title, area: pending.area, list: listOf(pending) })
         outbox.remove(pending.id)
         patch(pending.id, { save: 'saved' })
       } catch {
@@ -57,9 +70,9 @@ export function useLaterTasks() {
   const load = useCallback(async () => {
     setLoading(true)
     setLoadError(false)
-    const waiting = outbox.list()
+    const waiting = outbox.list().filter((p) => listOf(p) === list)
     try {
-      const saved = (await fetchLaterTasks()).map(fromTask)
+      const saved = (await fetchTasks(list)).map(fromTask)
       const savedIds = new Set(saved.map((s) => s.id))
       const unsent = waiting.filter((p) => !savedIds.has(p.id))
       waiting.filter((p) => savedIds.has(p.id)).forEach((p) => outbox.remove(p.id))
@@ -72,7 +85,7 @@ export function useLaterTasks() {
     } finally {
       setLoading(false)
     }
-  }, [save])
+  }, [save, list])
 
   useEffect(() => {
     void load()
@@ -82,12 +95,12 @@ export function useLaterTasks() {
     (title: string, area: Area | null) => {
       const trimmed = title.trim()
       if (!trimmed) return
-      const pending: PendingTask = { id: newId(), title: trimmed, area, createdAt: new Date().toISOString() }
+      const pending: PendingTask = { id: newId(), title: trimmed, area, createdAt: new Date().toISOString(), list }
       outbox.add(pending)
       setItems((list) => [fromPending(pending, 'saving'), ...list])
       void save(pending)
     },
-    [save],
+    [save, list],
   )
 
   const retry = useCallback(
@@ -215,6 +228,23 @@ export function useLaterTasks() {
     [patchSteps],
   )
 
+  /** Move a task onto this week's list, or back to Later. It leaves the list you're looking at. */
+  const setWeek = useCallback(
+    async (id: string, thisWeek: boolean) => {
+      const item = items.find((i) => i.id === id)
+      if (!item || item.save !== 'saved') return
+      setActionError(null)
+      setItems((list) => list.filter((i) => i.id !== id))
+      try {
+        await updateTaskWeek(id, thisWeek)
+      } catch {
+        setItems((list) => [item, ...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
+        setActionError(`Couldn't move "${item.title}". It's still here; try again.`)
+      }
+    },
+    [items],
+  )
+
   /** Tick a task off straight from Later; it shows up in Done today. */
   const markDone = useCallback(
     async (id: string) => {
@@ -284,6 +314,7 @@ export function useLaterTasks() {
     setArea,
     rename,
     markDone,
+    setWeek,
     toggleStep,
     addStepTo,
     editStep,

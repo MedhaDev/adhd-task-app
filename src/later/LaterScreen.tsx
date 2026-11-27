@@ -1,15 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Alert } from '../components/Alert'
-import { TaskItem } from '../components/TaskItem'
 import { AREA_LABELS, AREA_WORDS, AREAS, type Area } from '../data/areas'
-import { useLaterTasks, type LaterItem } from '../data/useLaterTasks'
-import { SetTimer } from '../timer/SetTimer'
-import { useTimerContext } from '../timer/timerState'
-import type { Minutes } from '../timer/clock'
-import { AreaWords } from './AreaWords'
-import { MoveToToday } from './MoveToToday'
-import { StepList } from '../today/Steps'
-import { moveErrorMessage, moveToToday } from '../data/today'
+import { useLaterTasks } from '../data/useLaterTasks'
+import { TaskRows } from './TaskRows'
 
 type Filter = Area | 'all'
 const FILTER_KEY = 'today.laterFilter'
@@ -36,16 +29,10 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
 }
 
-type Panel = 'actions' | 'area' | 'timer' | 'today'
-type Open = { id: string; panel: Panel } | null
-
 export function LaterScreen() {
   const later = useLaterTasks()
-  const { timer } = useTimerContext()
   const [draft, setDraft] = useState('')
   const [filter, setFilter] = useState<Filter>(readFilter)
-  const [open, setOpen] = useState<Open>(null)
-  const [moveError, setMoveError] = useState<{ id: string; message: string } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   // On a laptop, N jumps to the add box (not shown on screen).
@@ -74,28 +61,6 @@ export function LaterScreen() {
   function chooseFilter(next: Filter) {
     setFilter(next)
     storeFilter(next)
-  }
-
-  /** Switch a task's extra box (timer, area, Today); tapping it again goes back to its list. */
-  function toggle(id: string, panel: Panel) {
-    setOpen((current) => (current?.id === id && current.panel === panel ? { id, panel: 'actions' } : { id, panel }))
-  }
-
-  function startTimer(item: LaterItem, minutes: Minutes) {
-    setOpen(null)
-    timer.start({ taskId: item.id, taskTitle: item.title, stepId: null, stepBody: null }, minutes)
-  }
-
-  /** A task that already has steps goes straight to Today: no first-step question. */
-  async function moveWithSteps(item: LaterItem) {
-    setMoveError(null)
-    try {
-      await moveToToday(item.id, '')
-      setOpen(null)
-      later.dropMoved(item.id)
-    } catch (caught) {
-      setMoveError({ id: item.id, message: moveErrorMessage(caught) })
-    }
   }
 
   const visible = later.items.filter((item) => filter === 'all' || item.area === filter)
@@ -151,140 +116,7 @@ export function LaterScreen() {
         </Alert>
       ) : null}
 
-      {later.actionError ? (
-        <Alert
-          action={
-            <button type="button" className="link-button" onClick={later.dismissError}>
-              OK
-            </button>
-          }
-        >
-          {later.actionError}
-        </Alert>
-      ) : null}
-
-      {later.recentlyDeleted ? (
-        <div className="undo-bar" role="status">
-          <span>Deleted.</span>
-          <button type="button" className="link-button" onClick={later.undoDelete}>
-            Undo
-          </button>
-        </div>
-      ) : null}
-
-      {later.loading ? (
-        <p className="muted" aria-live="polite">
-          …
-        </p>
-      ) : visible.length === 0 ? null : (
-        <ul className="task-list">
-          {visible.map((item) => {
-            const isOpen = open?.id === item.id
-            const panel = isOpen ? open.panel : null
-            const saved = item.save === 'saved'
-            return (
-              <TaskItem
-                key={item.id}
-                title={item.title}
-                hint={(() => {
-                  const left = item.steps.filter((st) => st.done_at === null).length
-                  return left > 0 ? `· ${left}` : undefined
-                })()}
-                open={isOpen}
-                onOpen={() => setOpen({ id: item.id, panel: 'actions' })}
-                onClose={() => setOpen(null)}
-                onRename={(t) => void later.rename(item.id, t)}
-                actions={
-                  saved
-                    ? [
-                        { symbol: '▶', label: 'Set timer', onClick: () => toggle(item.id, 'timer') },
-                        {
-                          symbol: '→',
-                          label: 'Move to Today',
-                          onClick: () => (item.steps.length > 0 ? void moveWithSteps(item) : toggle(item.id, 'today')),
-                        },
-                        {
-                          symbol: '✓',
-                          label: 'Mark done',
-                          onClick: () => {
-                            setOpen(null)
-                            void later.markDone(item.id)
-                          },
-                        },
-                        {
-                          symbol: '×',
-                          label: 'Delete',
-                          onClick: () => {
-                            setOpen(null)
-                            later.remove(item.id)
-                          },
-                        },
-                      ]
-                    : []
-                }
-                trailing={
-                  <button
-                    type="button"
-                    className="word-button area-word"
-                    aria-label={`Area: ${item.area ? AREA_LABELS[item.area] : 'none'}. Change`}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => toggle(item.id, 'area')}
-                  >
-                    {item.area ? AREA_WORDS[item.area] : 'no area'}
-                  </button>
-                }
-              >
-                {panel === 'actions' && saved ? (
-                  <StepList
-                    steps={item.steps}
-                    onToggle={(st) => void later.toggleStep(item, st)}
-                    onAdd={(body) => later.addStepTo(item, body)}
-                    onEdit={(st, body) => void later.editStep(item, st, body)}
-                  />
-                ) : null}
-                {moveError?.id === item.id ? <Alert>{moveError.message}</Alert> : null}
-                {panel === 'area' ? (
-                  <AreaWords
-                    value={item.area}
-                    onPick={(area) => {
-                      void later.setArea(item.id, area)
-                      setOpen(null)
-                    }}
-                  />
-                ) : null}
-                {panel === 'timer' ? <SetTimer taskTitle={item.title} onStart={(m) => startTimer(item, m)} /> : null}
-                {panel === 'today' ? (
-                  <MoveToToday
-                    taskId={item.id}
-                    title={item.title}
-                    onMoved={() => {
-                      setOpen(null)
-                      later.dropMoved(item.id)
-                    }}
-                    onCancel={() => setOpen(null)}
-                  />
-                ) : null}
-                {item.save === 'saving' ? (
-                  <span className="muted saving" aria-live="polite">
-                    saving…
-                  </span>
-                ) : null}
-                {item.save === 'failed' ? (
-                  <Alert
-                    action={
-                      <button type="button" className="link-button" onClick={() => later.retry(item.id)}>
-                        Try again
-                      </button>
-                    }
-                  >
-                    Not saved yet. It's kept on this device.
-                  </Alert>
-                ) : null}
-              </TaskItem>
-            )
-          })}
-        </ul>
-      )}
+      <TaskRows tasks={later} items={visible} list="later" />
     </section>
   )
 }
