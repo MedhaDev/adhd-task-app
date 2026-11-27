@@ -14,6 +14,7 @@ import { StepList } from './Steps'
 import { journalDay } from '../data/journal'
 import { pickFor } from '../lib/lines'
 import { useWelcomeBack } from './useWelcomeBack'
+import { useTapAway } from '../components/useTapAway'
 
 type Open = { id: string; panel: 'actions' | 'timer' } | null
 
@@ -23,6 +24,7 @@ export function TodayScreen() {
   const [open, setOpen] = useState<Open>(null)
   const welcome = useWelcomeBack()
   const [top, ...rest] = today.active
+  const topBox = useTapAway<HTMLElement>(Boolean(top) && open?.id === top?.id, () => setOpen(null))
 
   function startTimer(task: TodayTask, minutes: Minutes) {
     const step = task.steps.find((s) => s.done_at === null) ?? null
@@ -87,7 +89,7 @@ export function TodayScreen() {
         </div>
       ) : (
         <>
-          <article className="today-top" aria-label={`Now: ${top.title}`}>
+          <article ref={topBox} className="today-top" aria-label={`Now: ${top.title}`}>
             <h2 className="today-top-title">
               {is(top.id, 'actions') ? (
                 <EditLine

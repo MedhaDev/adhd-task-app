@@ -152,6 +152,27 @@ describe('LaterScreen', () => {
     await waitFor(() => expect(api.updateTaskTitle).toHaveBeenCalledWith('t2', 'Do laundry and fold'))
   })
 
+  it('tapping anywhere else closes the task, keeping what you typed', async () => {
+    renderLater()
+    await screen.findByText('Do laundry')
+    openTask('Do laundry')
+    fireEvent.change(screen.getByRole('textbox', { name: /edit "do laundry"/i }), {
+      target: { value: 'Do laundry today' },
+    })
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryByRole('textbox', { name: /edit/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'done' })).not.toBeInTheDocument()
+    await waitFor(() => expect(api.updateTaskTitle).toHaveBeenCalledWith('t2', 'Do laundry today'))
+  })
+
+  it('tapping inside the open task keeps it open', async () => {
+    renderLater()
+    await screen.findByText('Do laundry')
+    openTask('Do laundry')
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'done' }))
+    expect(screen.getByRole('textbox', { name: /edit "do laundry"/i })).toBeInTheDocument()
+  })
+
   it('Escape leaves the name as it was', async () => {
     renderLater()
     await screen.findByText('Do laundry')

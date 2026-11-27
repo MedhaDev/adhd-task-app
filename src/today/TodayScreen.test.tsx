@@ -87,6 +87,18 @@ describe('TodayScreen', () => {
     expect(screen.getByRole('button', { name: 'timer' })).toBeInTheDocument()
   })
 
+  it('tapping anywhere else closes an open task, the top one too', async () => {
+    renderToday()
+    await screen.findByText('Clean survey data')
+    openTask(/^clean survey data$/i)
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryByRole('button', { name: 'done' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button').find((b) => b.classList.contains('task-name-strong'))!)
+    expect(screen.getByRole('button', { name: 'done' })).toBeInTheDocument()
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryByRole('button', { name: 'done' })).not.toBeInTheDocument()
+  })
+
   it('resets yesterday before loading', async () => {
     renderToday()
     await screen.findByText('Clean survey data')

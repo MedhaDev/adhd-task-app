@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { EditLine } from './EditLine'
+import { useTapAway } from './useTapAway'
 
 /** One plain word under an open task. `danger` (delete) sits apart, on the right, in red. */
 export type TaskAction = { word: string; onClick: () => void; danger?: boolean }
@@ -22,13 +23,14 @@ type Props = {
 
 /**
  * A task is just its name. Tap it to edit the words right there and to show
- * one quiet line of words. Return closes it again.
+ * one quiet line of words. Return, or a tap anywhere else, closes it again.
  */
 export function TaskItem(props: Props) {
   const { title, open, onOpen, onClose, onRename, actions, children, className, strong, hint } = props
   const nameClass = `task-name${strong ? ' task-name-strong' : ''}`
+  const row = useTapAway<HTMLLIElement>(open, onClose)
   return (
-    <li className={`task-row ${className ?? ''}`}>
+    <li ref={row} className={`task-row ${className ?? ''}`}>
       {open ? (
         <EditLine value={title} label={`Edit "${title}"`} onSave={onRename} onDone={onClose} className={nameClass} />
       ) : (
