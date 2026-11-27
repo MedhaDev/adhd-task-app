@@ -79,8 +79,8 @@ export async function sendBackToLater(taskId: string): Promise<void> {
 /** Plain-language reasons a move into Today was refused. */
 export function moveErrorMessage(error: unknown): string {
   const text = String((error as { message?: string } | null)?.message ?? '')
-  if (text.includes('today_fun_full')) return 'Today already has its Fun task. Finish it or move it back first.'
-  if (text.includes('today_full')) return 'Today already has 3. Finish one or move one back to Later first.'
+  if (text.includes('today_fun_full')) return 'One fun thing a day. You already have it. Finish it or send it back first.'
+  if (text.includes('today_full')) return 'Three. The limit is three. Finish one or send one back to Later first.'
   if (text.includes('first_step_required')) return "Write the first tiny step, even if it's small."
   if (text.includes('task_not_in_later')) return 'That task is already in Today or done.'
   return "Couldn't move it to Today. Check your connection and try again."

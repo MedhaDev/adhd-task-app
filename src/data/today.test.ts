@@ -22,12 +22,12 @@ describe('dayStart (the day resets at 4am)', () => {
 describe('moveErrorMessage', () => {
   it('explains a full Today without a count of what is waiting', () => {
     expect(moveErrorMessage({ message: 'today_full' })).toBe(
-      'Today already has 3. Finish one or move one back to Later first.',
+      'Three. The limit is three. Finish one or send one back to Later first.',
     )
   })
 
   it('explains the Fun slot', () => {
-    expect(moveErrorMessage({ message: 'today_fun_full' })).toMatch(/fun task/i)
+    expect(moveErrorMessage({ message: 'today_fun_full' })).toMatch(/one fun thing a day/i)
   })
 
   it('falls back to a plain connection message', () => {
