@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { LINES, pick, pickFor, type Moment } from '../lib/lines'
 import { spritePath, type Creature } from './sprites'
 import { usePet, type Pet } from './usePet'
@@ -35,38 +35,6 @@ function Body({ pet, hops }: { pet: Pet; hops: number }) {
         </span>
       ) : null}
     </span>
-  )
-}
-
-/** The small ink pet in the margin. Tap it and it hops and says one line. */
-export function MarginPet() {
-  const pet = usePet(5 * 60 * 1000)
-  const [taps, setTaps] = useState(0)
-  const [line, setLine] = useState<string | null>(null)
-  const hide = useRef<number | null>(null)
-
-  useEffect(() => () => {
-    if (hide.current !== null) window.clearTimeout(hide.current)
-  }, [])
-
-  function poke() {
-    setTaps((n) => n + 1)
-    setLine(pick(momentFor(pet)))
-    if (hide.current !== null) window.clearTimeout(hide.current)
-    hide.current = window.setTimeout(() => setLine(null), 4000)
-  }
-
-  return (
-    <div className="margin-pet">
-      {line ? (
-        <p className="pet-bubble" role="status">
-          {line}
-        </p>
-      ) : null}
-      <button type="button" className="pet-button" aria-label={`Your ${pet.creature}`} onClick={poke}>
-        <Body pet={pet} hops={taps + pet.cheers} />
-      </button>
-    </div>
   )
 }
 

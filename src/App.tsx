@@ -5,7 +5,7 @@ import { Alert } from './components/Alert'
 import { finishTask } from './data/today'
 import { JournalScreen } from './journal/JournalScreen'
 import { LaterScreen } from './later/LaterScreen'
-import { BuddyScreen, MarginPet } from './pet/Pet'
+import { BuddyScreen } from './pet/Pet'
 import { PlanScreen } from './plan/PlanScreen'
 import { routeHref, useRoute, type Route } from './lib/useRoute'
 import { SettingsScreen } from './settings/SettingsScreen'
@@ -70,8 +70,6 @@ function SignedInApp({ route, email }: { route: Route; email: string }) {
       )}
 
       {/* Rarely used, so it sits quietly at the very bottom, after everything else. */}
-      {route !== 'buddy' ? <MarginPet /> : null}
-
       {route !== 'settings' ? (
         <footer className="page-end">
           <a className="nav-link label nav-more" href={routeHref('settings')} aria-label="Settings">
