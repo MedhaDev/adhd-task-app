@@ -1,3 +1,4 @@
+import { notifyActivity } from '../pet/activity'
 import { supabase } from '../lib/supabase'
 import type { Area } from './areas'
 
@@ -66,6 +67,7 @@ export async function finishTask(taskId: string): Promise<void> {
     .update({ status: 'done', finished_at: new Date().toISOString(), today_position: null })
     .eq('id', taskId)
   if (error) throw error
+  notifyActivity('task')
 }
 
 export async function sendBackToLater(taskId: string): Promise<void> {

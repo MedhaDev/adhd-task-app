@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { notifyActivity } from '../pet/activity'
 import { fetchJournal, journalDay, journalDrafts, saveJournal, withTimeMark, type JournalEntry } from './journal'
 
 export type JournalSave = 'saved' | 'saving' | 'failed'
@@ -33,7 +34,9 @@ export function useJournal() {
     setSave('saving')
     try {
       await saveJournal(day, text)
+      const firstWords = lastSaved.current.trim() === '' && text.trim() !== ''
       lastSaved.current = text
+      if (firstWords) notifyActivity('journal')
       if (latest.current === text) {
         journalDrafts.clear(day)
         setSave('saved')
