@@ -701,6 +701,9 @@ button {
 
 .task-trailing {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 .area-word {
@@ -910,4 +913,128 @@ button {
   flex: 1;
   min-height: 28px;
   padding: 0 0 2px;
+}
+
+/* ---------- Page words: today · plan · later · journal ---------- */
+.page-words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 14px;
+  font-size: 0.9rem;
+}
+
+.page-word {
+  color: var(--muted);
+  text-decoration: none;
+  padding: 6px 0;
+}
+
+.page-word[aria-current='page'] {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.page-word:hover {
+  color: var(--text);
+}
+
+/* Anything you can tap dims for a moment when pressed, so it's clear it reacted. */
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 120ms ease-out;
+}
+
+button:active,
+a:active {
+  opacity: 0.45;
+  transition: none;
+}
+
+/* ---------- Plan page ---------- */
+.plan-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.plan-section + .plan-section {
+  margin-top: var(--space-3);
+}
+
+/* ---------- The app's voice: small, dry, in the margin of things ---------- */
+.voice-line {
+  margin: 0;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.empty-state .voice-line {
+  margin-bottom: 8px;
+}
+
+.timer-line {
+  font-size: 0.9rem;
+}
+
+/* ---------- Journal: write straight onto the ruled lines ---------- */
+.journal-page {
+  --line: 1.75rem;
+  font: inherit;
+  color: var(--text);
+  width: 100%;
+  min-height: calc(var(--line) * 10);
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  resize: none;
+  overflow: hidden;
+  line-height: var(--line);
+  background: transparent
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--line) - 1px),
+      var(--rule) calc(var(--line) - 1px),
+      var(--rule) var(--line)
+    );
+  background-attachment: local;
+}
+
+.journal-page::placeholder {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.journal-page:focus {
+  outline: none;
+}
+
+.journal-earlier {
+  margin-top: var(--space-3);
+}
+
+.journal-day {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+
+.journal-date {
+  flex: none;
+}
+
+.journal-day .task-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.journal-read {
+  margin: 0 0 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
 }

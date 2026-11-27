@@ -42,6 +42,22 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: /settings/i })).toHaveAttribute('href', '#/settings')
   })
 
+  it('has one quiet line of page words, with the current page marked', async () => {
+    auth.getSession.mockResolvedValue(signedIn)
+    render(<App />)
+    await screen.findByText('today screen')
+    const pages = screen.getByRole('navigation', { name: 'Pages' })
+    const words = Array.from(pages.querySelectorAll('a')).map((a) => [a.textContent, a.getAttribute('href')])
+    expect(words).toEqual([
+      ['today', '#/'],
+      ['plan', '#/plan'],
+      ['later', '#/later'],
+      ['journal', '#/journal'],
+    ])
+    expect(screen.getByRole('link', { name: 'today' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'plan' })).not.toHaveAttribute('aria-current')
+  })
+
   it('keeps the rarely used options off Today', async () => {
     auth.getSession.mockResolvedValue(signedIn)
     render(<App />)

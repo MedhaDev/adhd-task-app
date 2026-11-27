@@ -1,3 +1,4 @@
+import { pickFor } from '../lib/lines'
 import { useEffect } from 'react'
 import { Alert } from '../components/Alert'
 import { textSymbol } from '../lib/textSymbol'
@@ -44,6 +45,9 @@ export function TimerView({ timer, lot, onFinishTask }: { timer: Timer; lot: Lot
 
       <div className="timer-middle">
         <p className="timer-task">{kind === 'break' ? 'break · stand up, drink water' : active.taskTitle}</p>
+        {timer.phase === 'running' && kind !== 'break' ? (
+          <p className="voice-line timer-line">{pickFor('timerStart', active.session.id)}</p>
+        ) : null}
         {timer.phase === 'running' ? (
           <p className="timer-clock" role="timer" aria-live="off" aria-label={`${formatClock(timer.remaining)} left`}>
             {formatClock(timer.remaining)}

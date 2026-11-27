@@ -91,7 +91,7 @@ describe('timer', () => {
     await advance(60_000)
     fireEvent.click(screen.getByRole('button', { name: /^stop$/i }))
     expect(screen.queryByRole('timer')).not.toBeInTheDocument()
-    expect(screen.getByTestId('note')).toHaveTextContent('You started. That counts.')
+    expect(screen.getByTestId('note')).toHaveTextContent(/you started\..*that counts\./i)
     expect(savedOutcomes()).toEqual(['starter:running', 'starter:stopped'])
     expect(screen.getByTestId('minutes')).toHaveTextContent('1')
   })
@@ -168,7 +168,7 @@ describe('timer', () => {
       await advance(1000)
       park('reply to recruiter')
       expect(screen.getByRole('textbox', { name: /park a thought/i })).toHaveValue('')
-      expect(screen.getByText('parked')).toBeInTheDocument()
+      expect(screen.getByText(/noted|parked|got it/i)).toBeInTheDocument()
       expect(screen.queryByText('reply to recruiter')).not.toBeInTheDocument()
       const saved = parkedApi.insertParked.mock.calls[0][0]
       expect(saved.body).toBe('reply to recruiter')

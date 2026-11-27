@@ -1,3 +1,4 @@
+import { pick } from '../lib/lines'
 import { useCallback, useEffect, useState } from 'react'
 import { dayStart } from '../data/today'
 import { fetchSessionsSince, saveSession } from '../data/timerSessions'
@@ -161,13 +162,13 @@ export function useTimer() {
     /** Stop at any time. Stopping a starter still counts as a win. */
     stop: () => {
       const was = close('stopped')
-      if (was?.session.kind === 'starter') setNote('You started. That counts.')
-      else if (was?.session.kind === 'focus') setNote('Nice round. Stopping is fine.')
+      if (was?.session.kind === 'starter') setNote(pick('stoppedStarter'))
+      else if (was?.session.kind === 'focus') setNote(pick('stoppedFocus'))
     },
     /** The task got done during the timer. Returns the task id to mark done. */
     finishTask: (): string | null => {
       const was = close('finished')
-      if (was) setNote('Done. That one is off your plate.')
+      if (was) setNote(pick('finishedTask'))
       return was?.session.taskId ?? null
     },
     dismissNote: () => setNote(null),

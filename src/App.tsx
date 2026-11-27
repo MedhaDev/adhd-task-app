@@ -3,7 +3,9 @@ import { SignIn } from './auth/SignIn'
 import { useSession } from './auth/useSession'
 import { Alert } from './components/Alert'
 import { finishTask } from './data/today'
+import { JournalScreen } from './journal/JournalScreen'
 import { LaterScreen } from './later/LaterScreen'
+import { PlanScreen } from './plan/PlanScreen'
 import { routeHref, useRoute, type Route } from './lib/useRoute'
 import { SettingsScreen } from './settings/SettingsScreen'
 import { TimerProvider } from './timer/TimerProvider'
@@ -17,7 +19,16 @@ function todayLabel(now: Date): string {
     .replace(',', '')
 }
 
-const TITLES: Record<Route, string> = { today: 'Today', later: 'Later', settings: 'Settings' }
+const TITLES: Record<Route, string> = {
+  today: 'Today',
+  plan: 'Plan',
+  later: 'Later',
+  journal: 'Journal',
+  settings: 'Settings',
+}
+
+/** The pages you move between, in notebook order. */
+const PAGES = ['today', 'plan', 'later', 'journal'] as const
 
 /** The signed-in app. A running timer takes over the screen, whichever list it started from. */
 function SignedInApp({ route, email }: { route: Route; email: string }) {
@@ -42,7 +53,17 @@ function SignedInApp({ route, email }: { route: Route; email: string }) {
   return (
     <>
       {finishError ? <Alert>{finishError}</Alert> : null}
-      {route === 'later' ? <LaterScreen /> : route === 'settings' ? <SettingsScreen email={email} /> : <TodayScreen />}
+      {route === 'later' ? (
+        <LaterScreen />
+      ) : route === 'plan' ? (
+        <PlanScreen />
+      ) : route === 'journal' ? (
+        <JournalScreen />
+      ) : route === 'settings' ? (
+        <SettingsScreen email={email} />
+      ) : (
+        <TodayScreen />
+      )}
 
       {/* Rarely used, so it sits quietly at the very bottom, after everything else. */}
       {route !== 'settings' ? (
@@ -67,9 +88,18 @@ function App() {
       <div className="topbar">
         <span className="label">{todayLabel(new Date())}</span>
         {signedIn ? (
-          <a className="nav-link label" href={routeHref(screen === 'today' ? 'later' : 'today')}>
-            {screen === 'today' ? 'Later →' : '← Today'}
-          </a>
+          <nav className="page-words" aria-label="Pages">
+            {PAGES.map((page) => (
+              <a
+                key={page}
+                className="page-word"
+                href={routeHref(page)}
+                aria-current={screen === page ? 'page' : undefined}
+              >
+                {page}
+              </a>
+            ))}
+          </nav>
         ) : null}
       </div>
 

@@ -1,3 +1,4 @@
+import { pick } from '../lib/lines'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Alert } from '../components/Alert'
 import type { useParkingLot } from '../data/useParkingLot'
@@ -15,7 +16,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
  */
 export function ParkBox({ lot, sessionId }: { lot: Lot; sessionId: string | null }) {
   const [draft, setDraft] = useState('')
-  const [confirm, setConfirm] = useState(false)
+  const [confirm, setConfirm] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   // Press P to park a thought without touching the mouse.
@@ -32,7 +33,7 @@ export function ParkBox({ lot, sessionId }: { lot: Lot; sessionId: string | null
 
   useEffect(() => {
     if (!confirm) return
-    const id = window.setTimeout(() => setConfirm(false), 2500)
+    const id = window.setTimeout(() => setConfirm(null), 2500)
     return () => window.clearTimeout(id)
   }, [confirm])
 
@@ -41,7 +42,7 @@ export function ParkBox({ lot, sessionId }: { lot: Lot; sessionId: string | null
     if (!draft.trim()) return
     lot.park(draft, sessionId)
     setDraft('')
-    setConfirm(true)
+    setConfirm(pick('parked'))
     inputRef.current?.blur()
   }
 
@@ -60,7 +61,7 @@ export function ParkBox({ lot, sessionId }: { lot: Lot; sessionId: string | null
         onChange={(e) => setDraft(e.target.value)}
       />
       <p className="muted park-confirm" aria-live="polite">
-        {confirm ? 'parked' : ''}
+        {confirm ?? ''}
       </p>
     </form>
   )

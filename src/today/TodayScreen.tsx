@@ -11,6 +11,9 @@ import { SetTimer } from '../timer/SetTimer'
 import { useTimerContext } from '../timer/timerState'
 import type { Minutes } from '../timer/clock'
 import { StepList } from './Steps'
+import { journalDay } from '../data/journal'
+import { pickFor } from '../lib/lines'
+import { useWelcomeBack } from './useWelcomeBack'
 
 type Open = { id: string; panel: 'actions' | 'timer' } | null
 
@@ -18,6 +21,7 @@ export function TodayScreen() {
   const today = useToday()
   const { timer, lot } = useTimerContext()
   const [open, setOpen] = useState<Open>(null)
+  const welcome = useWelcomeBack()
   const [top, ...rest] = today.active
 
   function startTimer(task: TodayTask, minutes: Minutes) {
@@ -74,10 +78,13 @@ export function TodayScreen() {
 
       <ParkedReview lot={lot} />
 
+      {welcome ? <p className="voice-line">{welcome}</p> : null}
+
       {!top ? (
-        <p className="empty-state">
-          <a href={routeHref('later')}>Pick something from Later →</a>
-        </p>
+        <div className="empty-state">
+          <p className="voice-line">{pickFor(today.done.length > 0 ? 'allDone' : 'todayEmpty', journalDay())}</p>
+          {today.done.length > 0 ? null : <a href={routeHref('later')}>Pick something from Later →</a>}
+        </div>
       ) : (
         <>
           <article className="today-top" aria-label={`Now: ${top.title}`}>
