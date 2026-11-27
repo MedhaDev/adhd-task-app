@@ -1051,10 +1051,13 @@ a:active {
 }
 
 /* ---------- The pet: a small ink creature in the margin ---------- */
+/* It sits just left of the margin line (at 28px into the page), never on it.
+   24px on a phone, where the margin is narrow; 32px where there's room. */
 .margin-pet {
+  --pet: 24px;
   position: fixed;
   z-index: 5;
-  left: max(0px, calc((100vw - 600px) / 2));
+  left: calc(max(0px, (100vw - 600px) / 2) + 28px - 3px - var(--pet));
   bottom: env(safe-area-inset-bottom, 0px);
   display: flex;
   align-items: flex-end;
@@ -1068,7 +1071,7 @@ a:active {
   pointer-events: auto;
   background: none;
   border: none;
-  padding: 8px 6px;
+  padding: 8px 0;
   margin: 0;
   color: inherit;
   line-height: 0;
@@ -1077,8 +1080,14 @@ a:active {
 
 .pet-sprite {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: var(--pet, 32px);
+  height: var(--pet, 32px);
+}
+
+@media (min-width: 680px) {
+  .margin-pet {
+    --pet: 32px;
+  }
 }
 
 .pet-body {
@@ -1101,8 +1110,8 @@ a:active {
 
 .pet-z {
   position: absolute;
-  top: -0.6em;
-  right: -0.5em;
+  top: -1em;
+  right: 0;
   font-size: 0.7rem;
   line-height: 1;
   color: var(--muted);
