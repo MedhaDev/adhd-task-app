@@ -14,6 +14,114 @@ export type Database = {
   }
   public: {
     Tables: {
+      coach_checkins: {
+        Row: {
+          brain: string
+          choice: string | null
+          created_at: string
+          day: string
+          id: string
+          minutes: number
+          pick: Json | null
+          user_id: string
+        }
+        Insert: {
+          brain: string
+          choice?: string | null
+          created_at?: string
+          day: string
+          id?: string
+          minutes: number
+          pick?: Json | null
+          user_id?: string
+        }
+        Update: {
+          brain?: string
+          choice?: string | null
+          created_at?: string
+          day?: string
+          id?: string
+          minutes?: number
+          pick?: Json | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      coach_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          role: string
+          suggestion: Json | null
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          role: string
+          suggestion?: Json | null
+          user_id?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          role?: string
+          suggestion?: Json | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      coach_notes: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      coach_profile: {
+        Row: {
+          aiming_for: string
+          hard_things: string
+          situation: string
+          updated_at: string
+          user_id: string
+          weekly_job_target: number
+        }
+        Insert: {
+          aiming_for?: string
+          hard_things?: string
+          situation?: string
+          updated_at?: string
+          user_id?: string
+          weekly_job_target?: number
+        }
+        Update: {
+          aiming_for?: string
+          hard_things?: string
+          situation?: string
+          updated_at?: string
+          user_id?: string
+          weekly_job_target?: number
+        }
+        Relationships: []
+      }
       events: {
         Row: {
           details: Json
