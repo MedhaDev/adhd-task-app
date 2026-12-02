@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { brief, CHECKIN_SCHEMA, looksLikeCrisis, parseChat, parseCheckin, type Facts } from './logic'
-import { askModel, ModelError } from './model'
+import { askModel, ModelError, MODELS } from './model'
 import { PLAYBOOK } from './playbook'
 
 const now = new Date('2026-12-02T10:00:00Z')
@@ -116,8 +116,28 @@ describe('the model call', () => {
 
   it('reports a busy model separately, so the app can say "try again in a bit"', async () => {
     const busy = vi.fn(async () => new Response('quota', { status: 429 })) as unknown as typeof fetch
-    await expect(askModel({ system: '', prompt: '', schema: {}, apiKey: 'k', fetcher: busy })).rejects.toMatchObject({ busy: true })
+    await expect(askModel({ system: '', prompt: '', schema: {}, apiKey: 'k', fetcher: busy, retryWaitMs: 0 })).rejects.toMatchObject({ busy: true })
     const broken = vi.fn(async () => new Response(JSON.stringify({ candidates: [] }), { status: 200 })) as unknown as typeof fetch
     await expect(askModel({ system: '', prompt: '', schema: {}, apiKey: 'k', fetcher: broken })).rejects.toBeInstanceOf(ModelError)
+  })
+
+  it('when the newest model is busy, tries again, then falls back to the lighter one', async () => {
+    const ok = new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"ok":1}' }] } }] }), { status: 200 })
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('high demand', { status: 503 }))
+      .mockResolvedValueOnce(new Response('high demand', { status: 503 }))
+      .mockResolvedValueOnce(ok) as unknown as typeof fetch
+    expect(await askModel({ system: '', prompt: '', schema: {}, apiKey: 'k', fetcher, retryWaitMs: 0 })).toEqual({ ok: 1 })
+    const urls = (fetcher as unknown as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[0] as string)
+    expect(urls[0]).toContain(MODELS[0])
+    expect(urls[1]).toContain(MODELS[0])
+    expect(urls[2]).toContain(MODELS[1])
+  })
+
+  it("doesn't retry a real error, like a bad key", async () => {
+    const fetcher = vi.fn(async () => new Response('bad key', { status: 400 })) as unknown as typeof fetch
+    await expect(askModel({ system: '', prompt: '', schema: {}, apiKey: 'k', fetcher, retryWaitMs: 0 })).rejects.toMatchObject({ busy: false })
+    expect(fetcher).toHaveBeenCalledTimes(1)
   })
 })
