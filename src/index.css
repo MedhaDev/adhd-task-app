@@ -1157,3 +1157,106 @@ a:active {
     animation: none;
   }
 }
+
+/* ---------- The coach: a few lines in the margin of Today, and its own page ---------- */
+.coach {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: var(--space-1);
+}
+
+.coach p,
+.coach-page p {
+  margin: 0;
+}
+
+.coach-voice {
+  font-style: italic;
+  color: var(--text);
+}
+
+.coach-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+
+.action-on {
+  color: var(--text);
+  text-decoration-color: var(--margin);
+}
+
+.coach-quiet {
+  color: var(--muted);
+}
+
+.coach-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-top: var(--space-1) !important;
+}
+
+.coach-pick {
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.coach-error {
+  color: var(--alert);
+  font-size: 0.95rem;
+}
+
+.coach-talk {
+  margin: 0 0 var(--space-1);
+}
+
+a.action-word {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+}
+
+a.action-word:hover {
+  color: var(--text);
+}
+
+.coach-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.coach-me p {
+  color: var(--muted);
+  text-align: right;
+}
+
+.coach-form {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  margin-top: var(--space-2);
+}
+
+.coach-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  resize: vertical;
+  padding: 4px 0;
+}
+
+.coach-input:focus {
+  outline: none;
+  border-bottom-color: var(--margin);
+}
+
+.coach-privacy {
+  font-size: 0.8rem;
+  color: var(--muted);
+}

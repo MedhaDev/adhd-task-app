@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 
-export type Route = 'today' | 'plan' | 'later' | 'journal' | 'settings' | 'buddy'
+export type Route = 'today' | 'plan' | 'later' | 'journal' | 'settings' | 'buddy' | 'coach'
 
-const ROUTES: readonly Route[] = ['today', 'plan', 'later', 'journal', 'settings', 'buddy']
+const ROUTES: readonly Route[] = ['today', 'plan', 'later', 'journal', 'settings', 'buddy', 'coach']
 
 /** Hash-based routes (#/later) so links work on GitHub Pages without server setup. */
 export function readRoute(hash: string = window.location.hash): Route {

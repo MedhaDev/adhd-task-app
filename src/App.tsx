@@ -6,6 +6,7 @@ import { finishTask } from './data/today'
 import { JournalScreen } from './journal/JournalScreen'
 import { LaterScreen } from './later/LaterScreen'
 import { BuddyScreen } from './pet/Pet'
+import { CoachScreen } from './coach/CoachScreen'
 import { PlanScreen } from './plan/PlanScreen'
 import { routeHref, useRoute, type Route } from './lib/useRoute'
 import { SettingsScreen } from './settings/SettingsScreen'
@@ -27,6 +28,7 @@ const TITLES: Record<Route, string> = {
   journal: 'Journal',
   settings: 'Settings',
   buddy: 'Buddy',
+  coach: 'Coach',
 }
 
 /** The pages you move between, in notebook order. */
@@ -65,6 +67,8 @@ function SignedInApp({ route, email }: { route: Route; email: string }) {
         <SettingsScreen email={email} />
       ) : route === 'buddy' ? (
         <BuddyScreen />
+      ) : route === 'coach' ? (
+        <CoachScreen />
       ) : (
         <TodayScreen />
       )}

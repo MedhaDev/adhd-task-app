@@ -16,6 +16,7 @@ import { pickFor } from '../lib/lines'
 import { useWelcomeBack } from './useWelcomeBack'
 import { useTapAway } from '../components/useTapAway'
 import { DoneList } from './DoneList'
+import { CheckIn } from '../coach/CheckIn'
 
 type Open = { id: string; panel: 'actions' | 'timer' } | null
 
@@ -88,6 +89,8 @@ export function TodayScreen() {
       <ParkedReview lot={lot} />
 
       {welcome ? <p className="voice-line">{welcome}</p> : null}
+
+      <CheckIn onTodayChanged={() => void today.reload()} />
 
       {!top ? (
         <div className="empty-state">
