@@ -15,6 +15,7 @@ import { journalDay } from '../data/journal'
 import { pickFor } from '../lib/lines'
 import { useWelcomeBack } from './useWelcomeBack'
 import { useTapAway } from '../components/useTapAway'
+import { DoneList } from './DoneList'
 
 type Open = { id: string; panel: 'actions' | 'timer' } | null
 
@@ -75,6 +76,12 @@ export function TodayScreen() {
       {timer.note ? (
         <p className="timer-note" role="status">
           {timer.note}
+        </p>
+      ) : null}
+
+      {today.note ? (
+        <p className="timer-note" role="status">
+          {today.note}
         </p>
       ) : null}
 
@@ -166,11 +173,7 @@ export function TodayScreen() {
       )}
 
       {today.done.length > 0 ? (
-        <ul className="done-list" aria-label="Done today">
-          {today.done.map((task) => (
-            <li key={task.id}>{task.title}</li>
-          ))}
-        </ul>
+        <DoneList done={today.done} onUndo={(t) => void today.undo(t)} onDelete={(t) => void today.remove(t)} />
       ) : null}
     </section>
   )

@@ -70,6 +70,16 @@ export async function finishTask(taskId: string): Promise<void> {
   notifyActivity('task')
 }
 
+/** Where an undone task went back to. "later_full": it came from Today, but Today is full now. */
+export type UndoneTo = 'today' | 'later' | 'goal' | 'later_full'
+
+/** Undo an accidental "done": the task goes back where it was just before. */
+export async function undoDone(taskId: string): Promise<UndoneTo> {
+  const { data, error } = await supabase.rpc('undo_done', { p_task_id: taskId })
+  if (error) throw error
+  return data as UndoneTo
+}
+
 export async function sendBackToLater(taskId: string): Promise<void> {
   const { error } = await supabase
     .from('tasks')

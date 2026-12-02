@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { updateTaskTitle } from './tasks'
+import { deleteTask, updateTaskTitle } from './tasks'
 import {
   addStep,
   dayStart,
@@ -11,9 +11,11 @@ import {
   sendBackToLater,
   setStepDone,
   startHere,
+  undoDone,
   type DoneTask,
   type Step,
   type TodayTask,
+  type UndoneTo,
 } from './today'
 
 export function useToday() {
@@ -22,6 +24,7 @@ export function useToday() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     // No "Loading…" flash on reloads after an action: the list stays in place.
@@ -46,6 +49,7 @@ export function useToday() {
   const run = useCallback(
     async (action: () => Promise<void>, failure: string) => {
       setActionError(null)
+      setNote(null)
       try {
         await action()
       } catch {
@@ -156,6 +160,21 @@ export function useToday() {
     putFirst: (task: TodayTask) => run(() => startHere(task.id), `Couldn't move "${task.title}" to the top. Try again.`),
     backToLater: (task: TodayTask) =>
       run(() => sendBackToLater(task.id), `Couldn't move "${task.title}" back to Later. Try again.`),
+    /** Undo an accidental "done". Says where it went when that isn't back on Today. */
+    undo: (task: DoneTask) =>
+      run(async () => {
+        const to = await undoDone(task.id)
+        setNote(undoneNote(task.title, to))
+      }, `Couldn't undo "${task.title}". Try again.`),
+    remove: (task: DoneTask) => run(() => deleteTask(task.id), `Couldn't delete "${task.title}". Try again.`),
+    note,
     dismissError: () => setActionError(null),
   }
+}
+
+function undoneNote(title: string, to: UndoneTo): string | null {
+  if (to === 'later') return `"${title}" is back in Later.`
+  if (to === 'goal') return `"${title}" is back on Plan.`
+  if (to === 'later_full') return `Today's full, so "${title}" went back to Later.`
+  return null
 }

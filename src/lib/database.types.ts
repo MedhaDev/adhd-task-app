@@ -256,6 +256,7 @@ export type Database = {
       }
       reset_today: { Args: { p_since: string }; Returns: undefined }
       start_here: { Args: { p_task_id: string }; Returns: undefined }
+      undo_done: { Args: { p_task_id: string }; Returns: string }
     }
     Enums: {
       parked_resolution: 'kept' | 'deleted'

@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   addStep: vi.fn(),
   updateStepBody: vi.fn(),
   deleteStep: vi.fn(),
+  undoDone: vi.fn(),
 }))
 vi.mock('../data/today', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../data/today')>()),
@@ -28,7 +29,7 @@ vi.mock('../data/timerSessions', () => ({
   fetchSessionsSince: vi.fn().mockResolvedValue([]),
 }))
 
-const tasksApi = vi.hoisted(() => ({ updateTaskTitle: vi.fn() }))
+const tasksApi = vi.hoisted(() => ({ updateTaskTitle: vi.fn(), deleteTask: vi.fn() }))
 vi.mock('../data/tasks', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../data/tasks')>()),
   ...tasksApi,
@@ -64,6 +65,8 @@ beforeEach(() => {
   api.updateStepBody.mockResolvedValue(undefined)
   api.deleteStep.mockResolvedValue(undefined)
   tasksApi.updateTaskTitle.mockReset().mockResolvedValue(undefined)
+  tasksApi.deleteTask.mockReset().mockResolvedValue(undefined)
+  api.undoDone.mockResolvedValue('today')
 })
 
 function openTask(name: RegExp) {
@@ -266,5 +269,41 @@ describe('TodayScreen', () => {
     expect(await screen.findByText('Call mom')).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /set timer/i })).toBeInTheDocument()
+  })
+
+  it('undoes an accidental done from the done list', async () => {
+    renderToday()
+    fireEvent.click(await screen.findByRole('button', { name: 'Reply to recruiter' }))
+    fireEvent.click(screen.getByRole('button', { name: 'not done' }))
+    await waitFor(() => expect(api.undoDone).toHaveBeenCalledWith('d'))
+    expect(api.fetchToday).toHaveBeenCalledTimes(2)
+  })
+
+  it('says where an undone task went when Today is full', async () => {
+    api.undoDone.mockResolvedValue('later_full')
+    renderToday()
+    fireEvent.click(await screen.findByRole('button', { name: 'Reply to recruiter' }))
+    fireEvent.click(screen.getByRole('button', { name: 'not done' }))
+    expect(await screen.findByText(`Today's full, so "Reply to recruiter" went back to Later.`)).toBeInTheDocument()
+  })
+
+  it('deletes a done task, and says so if the undo fails', async () => {
+    renderToday()
+    fireEvent.click(await screen.findByRole('button', { name: 'Reply to recruiter' }))
+    fireEvent.click(screen.getByRole('button', { name: 'delete' }))
+    await waitFor(() => expect(tasksApi.deleteTask).toHaveBeenCalledWith('d'))
+
+    api.undoDone.mockRejectedValue(new Error('offline'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Reply to recruiter' }))
+    fireEvent.click(screen.getByRole('button', { name: 'not done' }))
+    expect(await screen.findByText(`Couldn't undo "Reply to recruiter". Try again.`)).toBeInTheDocument()
+  })
+
+  it('closes an open done task when you tap anywhere else', async () => {
+    renderToday()
+    fireEvent.click(await screen.findByRole('button', { name: 'Reply to recruiter' }))
+    expect(screen.getByRole('button', { name: 'not done' })).toBeInTheDocument()
+    fireEvent.pointerDown(document.body)
+    expect(screen.queryByRole('button', { name: 'not done' })).toBeNull()
   })
 })
