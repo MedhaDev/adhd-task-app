@@ -4,6 +4,7 @@ import { Alert } from '../components/Alert'
 import { ExportButton, JournalExportButton } from '../components/ExportButton'
 import { supabase } from '../lib/supabase'
 import { routeHref } from '../lib/useRoute'
+import { AboutYou } from '../coach/AboutYou'
 
 /** The rarely used things, kept off Today and Later so they don't sit under your tasks. */
 export function SettingsScreen({ email }: { email: string }) {
@@ -17,6 +18,7 @@ export function SettingsScreen({ email }: { email: string }) {
 
   return (
     <section className="settings" aria-label="Settings">
+      <AboutYou />
       <ul className="task-list">
         <li className="task-row">
           <a className="link-button label" href={routeHref('buddy')}>

@@ -101,3 +101,34 @@ export async function say(message: string): Promise<{ reply: string; suggestion:
 export async function logCoach(name: string, details: Record<string, string | number> = {}): Promise<void> {
   await supabase.from('events').insert({ name, details })
 }
+
+export type Profile = { situation: string; aiming_for: string; hard_things: string; weekly_job_target: number }
+export const EMPTY_PROFILE: Profile = { situation: '', aiming_for: '', hard_things: '', weekly_job_target: 3 }
+
+export async function fetchProfile(): Promise<Profile> {
+  const { data, error } = await supabase
+    .from('coach_profile')
+    .select('situation, aiming_for, hard_things, weekly_job_target')
+    .maybeSingle()
+  if (error) throw error
+  return data ?? EMPTY_PROFILE
+}
+
+/** Saves the whole profile (one row per person). */
+export async function saveProfile(profile: Profile): Promise<void> {
+  const { error } = await supabase.from('coach_profile').upsert(profile, { onConflict: 'user_id' })
+  if (error) throw error
+}
+
+export type Note = { id: string; body: string }
+
+export async function fetchNotes(): Promise<Note[]> {
+  const { data, error } = await supabase.from('coach_notes').select('id, body').order('created_at', { ascending: false })
+  if (error) throw error
+  return data
+}
+
+export async function deleteNote(id: string): Promise<void> {
+  const { error } = await supabase.from('coach_notes').delete().eq('id', id)
+  if (error) throw error
+}

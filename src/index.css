@@ -1260,3 +1260,66 @@ a.action-word:hover {
   font-size: 0.8rem;
   color: var(--muted);
 }
+
+/* ---------- About you, for the coach (Settings) ---------- */
+.about-you {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+
+.about-you p {
+  margin: 0;
+}
+
+.about-question {
+  display: flex;
+  flex-direction: column;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.about-answer {
+  font: inherit;
+  font-size: 1rem;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  resize: vertical;
+  padding: 4px 0;
+}
+
+.about-answer:focus {
+  outline: none;
+  border-bottom-color: var(--margin);
+}
+
+.about-target {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--text);
+}
+
+.about-target .action-word {
+  min-width: 28px;
+  font-size: 1.1rem;
+}
+
+.about-notes-label {
+  margin-top: var(--space-1) !important;
+}
+
+.about-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.about-notes li {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
