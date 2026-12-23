@@ -1,8 +1,6 @@
 # Today
 
-Live: https://medhadev.github.io/adhd-task-app/
-
-A personal task app designed for ADHD: at most 3 tasks at a time, tiny first steps,
+A small task app: at most 3 tasks at a time, tiny first steps,
 and a 5-minute starter timer that can grow into a focus session.
 
 ## Run it
